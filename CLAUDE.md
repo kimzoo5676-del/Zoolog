@@ -31,7 +31,7 @@
 
 ## 개발 환경
 
-- Windows 11 + WSL2(Ubuntu) + Docker Desktop + VS Code Dev Containers (윈도우 노트북은 12월 초 반납 예정)
+- 맥북(Apple Silicon, arm64) + Docker Desktop + VS Code Dev Containers (2026-12-01 Windows 11 + WSL2 노트북에서 이전). 컨테이너 안 `uname -m`은 `aarch64`, 커널은 Docker Desktop VM(linuxkit). 이미지는 arm64로 실행되고 운영 배포 이미지(linux/amd64)는 GitHub Actions에서 빌드하므로 영향 없음
 - `.devcontainer/compose.yaml` 서비스: `app`(작업 컨테이너), `db`(postgres:18), `storage`(seaweedfs)
 - 컨테이너 안 저장소 경로 `/workspaces/zoolog`, DB 주소 `db:5432`
 - Claude Code 로그인·설정 유지: named volume `claude-config` → `/home/vscode/.claude`, `CLAUDE_CONFIG_DIR`로 `.claude.json`도 그 안에 저장. 볼륨 소유자는 `postCreateCommand`의 `chown`으로 맞춤. 볼륨 삭제 시 재로그인 필요. Claude Code 자동 업데이트(2026-10-14): devcontainer 기능이 root로 설치해 `Auto-update failed: no write permission to npm prefix`가 떠서, `postCreateCommand`가 설치 폴더(`$(npm root -g)/@anthropic-ai`) 주인을 vscode로 바꾸고 npm 설치 후 스크립트를 이 패키지만 허용(`allow-scripts`)
@@ -39,9 +39,11 @@
 - 비밀값은 `.devcontainer/.env` (gitignore 대상): `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_BUCKET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `OWNER_EMAIL`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET`, `ANTHROPIC_API_KEY`(메일·기사는 개발에서 발송하지 않아 비워도 됨). 키 목록은 `.env.example`에 커밋. `.env` 변경은 컨테이너를 다시 만들어야(Rebuild) 반영
 - 테스트는 `build.gradle`의 `test` 작업이 Google 관련 환경 변수를 가짜 값으로 채움 (Google과 통신 안 함)
 - `.env` 내용, 비밀번호, Google 클라이언트 시크릿은 출력·커밋·공유 금지
-- 지금까지 SQL 직접 실행은 Windows PowerShell에서: `docker exec zoolog_devcontainer-db-1 psql -U zoolog -d zoolog -c "..."`
+- 맥 터미널에서 SQL 직접 실행: `docker exec zoolog_devcontainer-db-1 psql -U zoolog -d zoolog -c "..."` (컨테이너 이름은 compose 기본 규칙, 다르면 `docker ps`로 확인). 개발 컨테이너 안에는 docker 명령이 없음
 - 컨테이너 안 DB 직접 접속: psql 클라이언트가 기본 이미지에 없을 수 있음. 필요 시 `sudo apt-get install -y postgresql-client` 후 `PGPASSWORD="$POSTGRES_PASSWORD" psql -h db -U "$POSTGRES_USER" -d "$POSTGRES_DB"`. 환경 변수는 compose의 `env_file`로 app 컨테이너에 주입됨, 값 출력 금지. apt 설치분은 컨테이너 재빌드 시 사라짐
-- 노트북은 개발 전용 (운영은 Lightsail). 윈도우 반납 후 맥북으로 이전, Dev Containers로 같은 환경 재현
+- 노트북은 개발 전용 (운영은 Lightsail). 이전 시 Git에 없는 파일(`.devcontainer/.env`, `*.local.md`, `dev-data.sql`, `.reference/`, Claude 메모리)은 tar로 옮김, 메모리는 `~/.claude/projects/-workspaces-zoolog/memory`로 복사
+- 개발 DB 이미지 `postgres:18`은 태그가 떠다녀 2026-12-01 맥 재생성 시 18.7 (운영과 부 버전이 다를 수 있음)
+- 서버 접속: Tailscale SSH. 맥 터미널에서 `ssh ubuntu@<서버 Tailscale 이름>`(이름은 `NOTES.local.md`)을 Tailscale이 가로채 Tailscale 계정으로 인증하므로 SSH 키 파일이 없음. 새 기기는 같은 Tailscale 계정에 로그인하면 접속 가능
 
 ## 운영 (배포·호스팅, 2026-10-12 결정)
 
@@ -58,7 +60,7 @@
 - 메모리(2GB): 각 컨테이너 limit(backend 640Mi, postgres·seaweedfs 256Mi, web 128Mi), 서버 스왑 2GB. web(Caddy)은 무중단 `RollingUpdate`(maxSurge 1, maxUnavailable 0, readiness tcp 443, preStop sleep 5, Caddy `grace_period 10s`, 2026-10-13). backend는 `Recreate`(옛 파드를 먼저 내림, 배포 중 API 중단: 2026-10-13 약 30초, 2026-10-20 · 27일 측정 46 ~ 77초, `docs/portfolio/decisions.md` · `troubleshooting.md`): 메모리를 관찰한 뒤 무중단 여부 결정(2026-10-13 소유자 결정, 필요 시 Actuator readiness·preStop 추가, 세션은 파드 메모리라 교체 시 소유자 재로그인, 옛·새 버전 동시 실행 대비 마이그레이션 하위 호환). 부족하면 $24(4GB) 플랜 검토. 2026-10-30 장애(메모리 부족·스왑으로 서버가 몇 초씩 멈춰 CoreDNS 재시작·백엔드 명단 제외, `docs/portfolio/troubleshooting.md`): 1차로 백엔드·DB 준비 확인 응답 대기 5초·6번 실패, web 3초, JVM 힙 50%, 서버에서 CoreDNS 확인 대기 5초 `kubectl patch`(k3s 재시작 시 원래대로). 다시 나면 4GB 플랜(소유자 결정 2026-10-31). 점검: `kubectl -n kube-system get pods`(CoreDNS RESTARTS), `cat /proc/pressure/memory`
 - 백엔드 운영 프로필 `prod`(`application-prod.yaml`): `forward-headers-strategy: native`(Caddy의 X-Forwarded-Proto로 https 인식, 없으면 Google 콜백이 http), 세션 쿠키 secure, graceful shutdown. DB 주소 `DB_HOST`(개발 기본 `db`), 저장소 `S3_ENDPOINT`
 - 검증(이 개발 컨테이너에는 Docker·kubectl 없음): scratchpad에 내려받은 `actionlint`, `kustomize build` + `kubeconform -strict`, `caddy validate`로 형식 검사
-- SSH: Tailscale로만 접속, 공개 SSH 포트(22)는 Lightsail 방화벽에서 닫음
+- SSH: Tailscale SSH로만 접속(키 파일 없음), 공개 SSH 포트(22)는 Lightsail 방화벽에서 닫음
 - 빌드는 서버 밖(노트북 또는 GitHub Actions)에서, 서버는 실행만 (Lightsail은 버스트형 CPU라 빌드로 CPU 크레딧을 쓰지 않도록)
 - 백업: Lightsail 자동 스냅샷 + `pg_dump` CronJob(매일 03:00 Asia/Seoul, 서버 `/var/backups/zoolog`, 14일 보관)
 - 메일 발송: Gmail SMTP 587(STARTTLS), `spring-boot-starter-mail`. 계정 `MAIL_USERNAME`(Gmail 주소) + `MAIL_PASSWORD`(Google 계정 앱 비밀번호, 2단계 인증 필요), 받는 사람 `OWNER_EMAIL`. Lightsail은 25번 포트가 기본 차단
@@ -166,8 +168,8 @@ npm run build       # 결과물 build/client (SPA, 모든 경로를 index.html�
 - Streak `/streak` (2026-10-13 소유자 결정, 일정 보드 대체, 예전 `/schedules`는 `/streak`로 이동): 머리 칸 `Streak` + 오른쪽 달 이동 `← 2026.10 →`(가장 오래된 글의 달 ~ 이번 달, 모든 달력에 함께 적용) → 큰 주제마다 카드(`StreakCard`, 주제를 만들면 저절로 생김): 주제 이름 + 한 달 달력(월요일 시작 7열, 한국 날짜 기준 `utils/streak.ts`) + 색 범례(하위 주제만). 글 쓴 날만 색 칸, 나머지 날은 숫자만(칸·음영 없음, 오늘은 굵게, 앞날은 옅게). 색은 그날 쓴 하위 주제(2단계) 수만큼 항상 N등분 세로 줄무늬, 3단계 주제 글은 위 하위 주제 색, 하위 주제가 있는 큰 주제에 바로 쓴 글은 차콜(범례에 큰 주제 이름을 다시 쓰지 않음, 소유자 결정). 색 `SUB_COLORS`(진한 러스트 · 청록 · 남색 · 올리브 · 자주, 세이지 대비 4.2:1 이상). 연속 일수·이번 달 글 수는 써 보고 제외. 칠한 칸을 가리키면(마우스·키보드 포커스·탭) 그날 글 팁(2026-10-13 소유자 피드백으로 여러 번 조정): 칸 **위**에 뜨고 아래 화살표가 칸을 가리킴(아래에 뜨면 다음 줄 날짜를 가림), 열림·닫힘 모두 서서히(투명도 + 화살표 쪽에서 커짐 + 살짝 떠오름, 항상 그려 두고 `data-open`만 바꿈, 첫 등장은 `@starting-style`), 다른 칸으로 옮기면 같은 팁이 미끄러져 이동, 글은 모두 보여 줌(펼치기 버튼 없음), 아주 많을 때만 안에서 스크롤하되 기본 스크롤 막대는 숨기고 위아래 끝을 흐리게(mask), 팁으로 마우스를 옮길 수 있게 0.2초 늦게 닫힘, 바깥 누름·Esc로 닫힘. 써 보고 제외: 칸 아래 팝오버 + `+N` 펼치기, 달력 아래 고정 목록(Apple 캘린더 월 보기 방식, 소유자: 팁 방식이 좋음). 제목을 누르면 글 목록·그래프와 같은 `post-title` 공유 요소 전환으로 글 화면 제목 자리로 이동. 방문자도 봄(글이 공개라서), 소유자 전용 요소 없음. 써 보고 제외: 반복 일정 등록·완료 체크·습관 카드·달성 링·날짜 머리 칸·주간 줄(2026-10-13 삭제), 가리키면 뜨던 세로로 긴 스크롤 팁
 - 페이지 제목은 React 19 `<title>` 요소를 라우트 컴포넌트에 직접 렌더링 (`meta` export 대신, React Router 문서 권장)
 - 글 본문은 마크다운 원문 저장, 화면에서는 `MarkdownContent`(react-markdown)로 렌더링. 원문 HTML은 글자로 이스케이프되는 기본값 유지, HTML 허용(`rehype-raw`)이 필요하면 `rehype-sanitize` 함께 적용
-- 화면 확인은 사용자가 Windows 브라우저(http://localhost:5173)에서 진행. UI 변경 후에는 확인할 항목을 정리해 요청
-- Claude 자체 화면 확인: scratchpad에 Playwright 설치 후 `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-x64`로 headless Chromium 실행(Ubuntu 26.04 미지원 우회), 소유자 화면은 `/api/auth/me`를 route로 가짜 응답. 컨테이너 재빌드 시 사라짐
+- 화면 확인은 사용자가 맥 브라우저(http://localhost:5173)에서 진행. UI 변경 후에는 확인할 항목을 정리해 요청
+- Claude 자체 화면 확인: scratchpad에 Playwright 설치 후 headless Chromium 실행. arm64(맥)는 재정의 없이 `npx playwright install chromium`으로 arm64 바이너리를 받고, 시스템 라이브러리는 `sudo env PATH="$PATH" npx playwright install-deps chromium`(apt, 2026-12-01 확인). x64 시절의 `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-x64`는 불필요, 소유자 화면은 `/api/auth/me`를 route로 가짜 응답. 컨테이너 재빌드 시 사라짐
 - 프리로더(`components/Preloader.tsx`): 홈 화면(`/` 그래프, `/posts` Category 칸)을 불러올 때마다 재생 (2026-10-12 소유자 결정). `root.tsx` `<head>`의 인라인 스크립트(`INTRO_SCRIPT`)가 `<html data-intro="play|skip">`을 정함. 다른 주소로 바로 들어오거나 움직임 줄이기 설정이면 skip
 - `RollText`는 `overflow: hidden`이라 글자 칸에 위아래 여유(`padding-block: 0.2em` + 같은 만큼 음수 margin)를 둠: 줄 높이 1인 큰 제목에서 g·y 아래 획이 잘리던 문제
 - 프리로더 단계: wait(차콜 로고, 화면 데이터·글꼴 준비 대기, JS 전에는 `HydrateFallback`의 `PreloaderStage`) → fill(Z 채움 1.3초) → move(로고 이동 FLIP + 선 그리기) → fade. 채움은 준비가 끝난 뒤 시작해야 느린 환경에서도 보임
@@ -247,7 +249,7 @@ npm run build       # 결과물 build/client (SPA, 모든 경로를 index.html�
 - 백엔드 무중단 배포: 보류(소유자 결정). 이유와 판단 기준 `docs/learn/01-zero-downtime.md`
 - 백엔드를 2개 이상으로 늘리기 전 필수 순서: 세션을 DB로(Spring Session JDBC) → 예약 작업 분산 잠금(ShedLock) → CPU requests. `docs/learn/05-scale-out-prerequisites.md`
 - 백업을 서버 밖 유료 저장소로 복사: 하지 않음(2026-10-14 소유자 결정, 비용). 서버 손실 시 최대 하루치 손실을 감수, 무료 대안은 노트북으로 `scp`. 자동 스냅샷은 인스턴스 삭제 시 함께 삭제되므로 서버를 지우거나 다시 만들기 전 수동 스냅샷 먼저. `docs/learn/06-backup-where.md`
-- 소유자 몫: AWS-SAA `작성 예정` 글 27개 본문, 12월 맥북 이전, 404 화면 문구("글 목록으로 돌아가기"가 그래프 홈으로 감)
+- 소유자 몫: AWS-SAA `작성 예정` 글 27개 본문, 404 화면 문구("글 목록으로 돌아가기"가 그래프 홈으로 감)
 - GitHub 프로필(kimzoo5676-del/kimzoo5676-del)에 Zoolog 카드 반영(2026-10-14, 모디 다음 자리). 문구는 `docs/portfolio/resume-notes.md`와 같게 유지
 
 ## 열린 이슈
