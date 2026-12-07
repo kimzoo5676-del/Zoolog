@@ -1,15 +1,14 @@
 import { useRef, useState } from 'react'
-import { data, Form, href, Link, redirect, useNavigation } from 'react-router'
+import { data, Form, href, Link, useNavigation } from 'react-router'
 import { createClip, findClippedPostId } from '../api/clip'
-import { MarkdownContent } from '../components/MarkdownContent'
+import { EditorFooter, EditorPreview, FormError, MarkdownTextarea, PreviewToggle } from '../components/EditorParts'
 import { MarkdownToolbar } from '../components/MarkdownToolbar'
-import { handleEditorKeyDown } from '../utils/markdownTools'
 import { RouteError } from '../components/RouteError'
-import { clearDraft, draftKey, useDraftAutosave } from '../hooks/useDraftAutosave'
+import { draftKey, useDraftAutosave } from '../hooks/useDraftAutosave'
 import { usePreviewTip } from '../hooks/usePreviewTip'
 import { AutosaveStatus, DraftNotice } from '../components/DraftNotice'
 import { clipMarkdown, clipMonthName, clipWeekName, isHttpUrl } from '../utils/clip'
-import { errorMessage } from '../utils/postForm'
+import { saveAndOpenPost } from '../utils/postForm'
 import { requireOwner } from '../utils/requireOwner'
 import type { Route } from './+types/clip-new'
 
@@ -41,18 +40,13 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
 // 게시 성공 시 새 글로 이동, 실패 시 오류 문구 반환 (쓴 코멘트는 화면에 그대로 남음)
 export async function clientAction({ request }: Route.ClientActionArgs) {
   const form = await request.formData()
-  try {
-    const post = await createClip({
-      title: String(form.get('title') ?? ''),
-      url: String(form.get('url') ?? ''),
-      source: String(form.get('source') ?? ''),
-      comment: String(form.get('comment') ?? ''),
-    })
-    clearDraft(draftKey('clip', String(form.get('url') ?? '')))
-    return redirect(href('/posts/:postId', { postId: String(post.id) }))
-  } catch (error) {
-    return { error: errorMessage(error, '글을 저장하지 못했어요') }
+  const input = {
+    title: String(form.get('title') ?? ''),
+    url: String(form.get('url') ?? ''),
+    source: String(form.get('source') ?? ''),
+    comment: String(form.get('comment') ?? ''),
   }
+  return saveAndOpenPost(() => createClip(input), draftKey('clip', input.url), '글을 저장하지 못했어요')
 }
 
 // 뉴스 스크랩도 글 편집기와 같은 구성 (2026-10-15 소유자 요청): 머리 칸(경로·제목·원문 보기) → 원문 | 미리보기 → 하단 고정 바
@@ -100,21 +94,14 @@ function ClipForm({ loaderData, actionData }: Pick<Route.ComponentProps, 'loader
       {canWrite && <MarkdownToolbar textareaRef={contentRef} />}
       {canWrite ? (
         <div className="editor-panes">
-          <textarea
+          <MarkdownTextarea
             ref={contentRef}
             name="comment"
-            className="editor-content"
-            aria-label="본문 (마크다운)"
-            placeholder="마크다운으로 작성"
-            required
             autoFocus
             value={comment}
             onChange={(event) => setComment(event.target.value)}
-            onKeyDown={handleEditorKeyDown}
-            />
-          <section className="editor-preview" aria-label="미리보기" {...tip.previewProps}>
-            <MarkdownContent>{clipMarkdown(title, url, source, comment)}</MarkdownContent>
-          </section>
+          />
+          <EditorPreview tip={tip} markdown={clipMarkdown(title, url, source, comment)} />
         </div>
       ) : (
         <p className="clip-notice">
@@ -127,27 +114,16 @@ function ClipForm({ loaderData, actionData }: Pick<Route.ComponentProps, 'loader
       <input type="hidden" name="title" value={title} />
       <input type="hidden" name="url" value={url} />
       <input type="hidden" name="source" value={source} />
-      <div className="editor-footer">
-        <Link to="/" viewTransition className="button-link">
-          나가기
-        </Link>
-        {canWrite && (
-          <button type="button" className="button-link editor-preview-toggle" {...tip.toggleProps}>
-            미리보기
-          </button>
-        )}
+      <EditorFooter exitTo={href('/')}>
+        {canWrite && <PreviewToggle tip={tip} />}
         <AutosaveStatus savedAt={draft.savedAt} />
-        {actionData?.error && (
-          <p className="form-error" role="alert">
-            {actionData.error}
-          </p>
-        )}
+        <FormError message={actionData?.error} />
         {canWrite && (
           <button type="submit" className="button-solid" disabled={submitting}>
             게시
           </button>
         )}
-      </div>
+      </EditorFooter>
     </Form>
   )
 }

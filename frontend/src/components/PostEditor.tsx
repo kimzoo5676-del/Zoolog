@@ -1,15 +1,14 @@
 import { useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent } from 'react'
-import { Form, Link, useNavigation, useRevalidator } from 'react-router'
+import { Form, useNavigation, useRevalidator } from 'react-router'
 import type { Category } from '../api/category'
 import { uploadImage } from '../api/image'
 import type { PostInput } from '../api/post'
 import { useDraftAutosave } from '../hooks/useDraftAutosave'
 import { usePreviewTip } from '../hooks/usePreviewTip'
 import { AutosaveStatus, DraftNotice } from './DraftNotice'
-import { handleEditorKeyDown } from '../utils/markdownTools'
 import { CategoryPicker } from './CategoryPicker'
+import { EditorFooter, EditorPreview, FormError, MarkdownTextarea, PreviewToggle } from './EditorParts'
 import { MarkdownToolbar } from './MarkdownToolbar'
-import { MarkdownContent } from './MarkdownContent'
 import { IMAGE_ALT_PLACEHOLDER } from '../utils/imageAlt'
 import { errorMessage } from '../utils/postForm'
 
@@ -182,20 +181,15 @@ export function PostEditor({ categories, initial, error, submitLabel, exitTo, dr
       {/* 서식 도구: 사진 넣기도 여기서 (하단 바의 이미지 버튼을 옮김, 끌어놓기·붙여넣기도 그대로) */}
       <MarkdownToolbar textareaRef={contentRef} onPickImage={() => fileRef.current?.click()} />
       <div className="editor-panes">
-        <textarea
+        <MarkdownTextarea
           id="editor-content"
           name="content"
-          className="editor-content"
-          aria-label="본문 (마크다운)"
-          placeholder="마크다운으로 작성"
-          required
           value={content}
           onChange={(event) => {
             editCountRef.current += 1
             setContent(event.target.value)
           }}
           ref={contentRef}
-          onKeyDown={handleEditorKeyDown}
           onPaste={handlePaste}
           onDragOver={(event) => {
             if ([...event.dataTransfer.types].includes('Files')) {
@@ -207,21 +201,12 @@ export function PostEditor({ categories, initial, error, submitLabel, exitTo, dr
           onDrop={handleDrop}
           data-dragging={dragging || undefined}
         />
-        {/* 좁은 화면에서는 팁: 항상 그려 두고 data-open만 바꿔 열림·닫힘 모두 서서히. 누르면 닫고 본문 칸으로 */}
-        <section className="editor-preview" aria-label="미리보기" {...tip.previewProps}>
-          <MarkdownContent>{content}</MarkdownContent>
-        </section>
+        <EditorPreview tip={tip} markdown={content} />
       </div>
-      <div className="editor-footer">
-        <Link to={exitTo} viewTransition className="button-link">
-          나가기
-        </Link>
+      <EditorFooter exitTo={exitTo}>
         {/* 올리는 중 표시 (사진은 도구 막대의 사진 버튼·끌어놓기·붙여넣기로 넣음) */}
         {uploading > 0 && <span className="autosave-status">사진 올리는 중 {uploading}</span>}
-        {/* 좁은 화면 전용: 마우스가 없는 기기(휴대폰)·키보드로 미리보기 열고 닫기 */}
-        <button type="button" className="button-link editor-preview-toggle" {...tip.toggleProps}>
-          미리보기
-        </button>
+        <PreviewToggle tip={tip} />
         <input
           ref={fileRef}
           type="file"
@@ -234,21 +219,13 @@ export function PostEditor({ categories, initial, error, submitLabel, exitTo, dr
           }}
         />
         <AutosaveStatus savedAt={draft.savedAt} />
-        {uploadError && (
-          <p className="form-error" role="alert">
-            {uploadError}
-          </p>
-        )}
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        )}
+        <FormError message={uploadError} />
+        <FormError message={error} />
         {/* 이미지가 올라가는 중에는 게시를 막음 (본문에 "업로드 중" 표시가 남지 않도록) */}
         <button type="submit" className="button-solid" disabled={submitting || uploading > 0}>
           {submitLabel}
         </button>
-      </div>
+      </EditorFooter>
     </Form>
   )
 }

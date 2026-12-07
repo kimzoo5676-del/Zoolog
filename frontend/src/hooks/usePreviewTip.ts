@@ -63,3 +63,5 @@ export function usePreviewTip(contentRef: RefObject<HTMLTextAreaElement | null>)
     },
   }
 }
+
+export type PreviewTip = ReturnType<typeof usePreviewTip>
