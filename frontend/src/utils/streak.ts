@@ -3,7 +3,7 @@ import type { CategoryNode } from './categoryTree'
 
 // 글 스트릭 달력 계산 (2026-10-13 소유자 결정: 일정 대신 큰 주제마다 글 쓴 날을 하위 주제 색으로 칠함)
 
-// 하위 주제 색: index.css --streak-1~5 (세이지 배경 대비 4.2:1 이상). 하위 주제가 더 많으면 반복
+// 하위 주제 색: styles/base.css --streak-1~5 (세이지 배경 대비 4.2:1 이상). 하위 주제가 더 많으면 반복
 // 칸 배경(linear-gradient)·범례 점의 inline style에 그대로 넣음
 const SUB_COLORS = [1, 2, 3, 4, 5].map((n) => `var(--streak-${n})`)
 // 하위 주제 없이 큰 주제에 바로 쓴 글: 하위 주제가 있으면 차콜(범례 없이 구분만, 소유자 결정 2026-10-13), 없으면 첫 색

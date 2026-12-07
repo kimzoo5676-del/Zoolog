@@ -1,0 +1,81 @@
+:root {
+  /* 색상 토큰: 색 이름이 아니라 역할 이름으로 지음 */
+  --color-bg: #becbb3; /* 세이지, 배경 */
+  --color-text: #252a27; /* 차콜, 본문 글자 (배경 대비 8.60:1) */
+  --color-accent: #bd573d; /* 러스트, 흰 글자를 얹는 면과 장식 (흰 글자 대비 4.57:1) */
+  --color-accent-strong: #853d2b; /* 진한 러스트, 격자선·링크 밑줄·활성 칸 (배경 대비 4.59:1) */
+  --color-on-accent: #ffffff; /* 러스트 면 위 글자 */
+  --color-surface: #b2bea8; /* 세이지에 차콜 8% 섞은 인라인 코드 배경 (차콜 글자 대비 7.52:1, 진한 러스트 글자 금지 4.01:1) */
+  --color-line: #889382; /* 세이지에 차콜 35% 섞은 옅은 구분선, 장식 전용 (배경 대비 1.89:1) */
+  /* 코드 블록(차콜 바탕 #252a27) 문법 강조 색, 바탕 대비 모두 4.5:1 이상 (2026-11-23) */
+  --code-keyword: #f0a58c; /* 옅은 러스트: class·new·return 같은 예약어 (7.27:1) */
+  --code-string: #c5d68a; /* 옅은 올리브: 문자열 (9.28:1) */
+  --code-number: #8fd0c8; /* 옅은 청록: 숫자·true·null, 어노테이션 (8.36:1) */
+  --code-title: #ece3c4; /* 옅은 크림: 클래스·함수 이름 (11.36:1) */
+  --code-attr: #e8b98f; /* 옅은 살구: 속성·태그 이름·변수 (8.18:1) */
+  --code-comment: #939e8f; /* 회색 세이지: 주석, 기울임 (5.23:1) */
+  --color-text-muted: #4b524a; /* 세이지에 차콜 75%, 선택되지 않은 항목 글자 (배경 대비 4.75:1, 글자 기준 4.5:1을 넘는 가장 옅은 값) */
+  /* Streak 하위 주제 색 (utils/streak.ts가 순서대로 씀, 세이지 대비 4.2:1 이상, 칸 안 세이지 숫자도 읽힘) */
+  --streak-1: var(--color-accent-strong); /* 진한 러스트 */
+  --streak-2: #2c5f66; /* 청록 */
+  --streak-3: #3d4a8a; /* 남색 */
+  --streak-4: #4d5a1e; /* 올리브 */
+  --streak-5: #74315f; /* 자주 */
+
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --page-width: 72rem; /* 격자 기둥 전체 폭 */
+  --cell-pad-x: clamp(1rem, 3vw, 2rem); /* 격자 칸 안쪽 좌우 여백 */
+  --grid-line: 1px solid var(--color-accent-strong); /* 격자선 */
+  --board-gap: 4px; /* 바둑판(하위 주제 칸, 글 카드) 칸 사이 세이지 선 */
+  --gather-size: 4rem; /* 모여든 별 표지(✦·◎) 크기: 모일 때 이 크기까지 커지고 칸으로 나뉠 때 그대로 */
+  --ease-out-soft: cubic-bezier(0.32, 0.72, 0, 1); /* 빠르게 시작해 부드럽게 멈춤 (iOS 시트 계열 곡선) */
+  --ease-in-out-soft: cubic-bezier(0.65, 0, 0.25, 1); /* 천천히 출발해 가속 후 부드럽게 멈춤, 프리로더와 같은 계열. 크기·위치가 크게 바뀌는 움직임용 */
+  --ease-travel: cubic-bezier(0.7, 0, 0.2, 1); /* 요소가 다른 자리로 옮겨 가는 움직임 (프리로더 로고, 제목 공유 요소 전환) */
+  /* 움직임 시간 (2026-10-13 통일): 용도별 5단계만 사용, 프리로더·그래프 첫 등장 연출만 예외 */
+  --dur-quick: 0.2s; /* 가리킴 반응: 색, 배경, 밑줄, 살짝 커짐 */
+  --dur-fade: 0.3s; /* 투명도만 바뀌는 나타남·사라짐 */
+  --dur-ui: 0.45s; /* 작은 요소의 등장·펼침 (칩, 팁, 글자 올림) */
+  --dur-travel: 0.8s; /* 다른 자리로 이동 (프리로더 로고, 제목 공유 요소 전환) */
+  --dur-move: 1s; /* 크기·위치가 크게 바뀜 (그래프 확대, 막대 폭) */
+  interpolate-size: allow-keywords; /* height: auto 같은 크기 키워드로도 전환 가능 (지원 브라우저만) */
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* 스크롤바 자리를 항상 비워 둠: 프리로더가 스크롤을 잠갔다 풀 때 화면이 옆으로 밀리지 않도록 */
+:root {
+  scrollbar-gutter: stable;
+}
+
+body {
+  margin: 0;
+  font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", sans-serif;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  color: var(--color-text);
+  background-color: var(--color-bg);
+}
+
+h1 {
+  font-weight: 900;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: var(--color-accent-strong);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+::selection {
+  color: var(--color-on-accent);
+  background-color: var(--color-accent);
+}

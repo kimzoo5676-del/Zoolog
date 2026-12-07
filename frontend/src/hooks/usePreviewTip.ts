@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { useMediaQuery } from './useMediaQuery'
 
-// 나란히 보기(원문 | 미리보기)가 들어가지 않는 폭: index.css의 .editor-panes 기준(60rem)과 같게
+// 나란히 보기(원문 | 미리보기)가 들어가지 않는 폭: styles/editor.css의 .editor-panes 기준(60rem)과 같게
 const NARROW_EDITOR = '(max-width: 59.99rem)'
 
 // 좁은 화면(창을 반으로 나눈 경우·휴대폰)의 미리보기 팁 (2026-10-15 소유자 요청, 글 편집기·뉴스 스크랩 화면 공용)

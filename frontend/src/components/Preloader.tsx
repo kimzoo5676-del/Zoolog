@@ -3,13 +3,13 @@ import { collectGridLines, type GridLine } from '../utils/gridLines'
 import { Logo } from './Logo'
 
 // 단계별 시간(ms): (화면·글꼴 준비 대기) → Z 채움 → 잠시 멈춤 → 로고 이동·선 그리기 → 화면 걷힘
-const FILL_MS = 1300 // index.css .preloader .logo-accent 애니메이션 시간과 같게 유지
+const FILL_MS = 1300 // styles/preloader.css .preloader .logo-accent 애니메이션 시간과 같게 유지
 const HOLD_MS = 150
-const MOVE_MS = 800 // index.css --dur-travel과 같게 유지
+const MOVE_MS = 800 // styles/base.css --dur-travel과 같게 유지
 const LINE_START_MS = 150
 const LINE_MS = 600
 const LINE_STAGGER_MS = 250
-const FADE_MS = 300 // index.css --dur-fade(.preloader 투명도 전환)와 같게 유지
+const FADE_MS = 300 // styles/base.css --dur-fade(.preloader 투명도 전환)와 같게 유지
 
 // wait: 차콜 로고만 표시하며 화면 데이터·글꼴 준비를 기다림 (Z 채움 전)
 type Phase = 'wait' | 'fill' | 'move' | 'fade' | 'done'

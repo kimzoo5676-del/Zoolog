@@ -5,7 +5,7 @@ import { prefersReducedMotion } from '../../utils/motion'
 import { registerHomeCategoryHandler } from '../../utils/viewTransition'
 import { categoryIdOf } from './geometry'
 
-const GATHER_MS = 800 // index.css --dur-travel과 같게 유지 (별이 큰 주제 별로 모여드는 시간)
+const GATHER_MS = 800 // styles/base.css --dur-travel과 같게 유지 (별이 큰 주제 별로 모여드는 시간)
 
 // all: Card(큰 주제 바둑판)로 갈 때 모든 별이 각자의 큰 주제 별(✦)로
 // category: 머리글 주제 메뉴를 누를 때 그 주제의 글·세부 주제 별이 각자의 하위 주제 별(◎)로, 다른 별은 흐려짐

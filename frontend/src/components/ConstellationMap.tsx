@@ -303,7 +303,7 @@ export function ConstellationMap({ categories, posts, focusSlug, onFocusChange }
                 style={{
                   left: (node.x - box.x) * scale + offsetX,
                   top: (node.y - box.y) * scale + offsetY,
-                  // 별은 모일 때 커진 크기 그대로 칸 가운데까지 날아감 (index.css *.gather-tile)
+                  // 별은 모일 때 커진 크기 그대로 칸 가운데까지 날아감 (styles/view-transitions.css *.gather-tile)
                   ...tileTransition(categoryIdOf(node)),
                 }}
               >

@@ -1,0 +1,64 @@
+/* ---------- 보기 전환 (ViewSwitch): 그래프 | 목록 세그먼트 컨트롤 ---------- */
+
+/* 선택된 쪽은 진한 러스트 칸 + 세이지 글자(4.59:1), 나머지는 옅은 글자(4.75:1) */
+.view-switch {
+  display: inline-flex;
+  border: var(--grid-line);
+  background-color: var(--color-bg);
+}
+
+.view-switch a {
+  padding: 0.375rem 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 800;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  transition:
+    color var(--dur-quick) ease,
+    background-color var(--dur-quick) ease;
+}
+
+.view-switch a + a {
+  border-left: var(--grid-line);
+}
+
+.view-switch a:hover {
+  color: var(--color-text);
+}
+
+.view-switch a[aria-current="page"] {
+  color: var(--color-bg);
+  background-color: var(--color-accent-strong);
+}
+
+/* 그래프 화면: 오른쪽 위 (좁은 화면은 확대 막대와 겹치지 않도록 오른쪽 아래) */
+.constellation-switch {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+}
+
+/* 휴대폰: Graph | Card 버튼을 지도 아래 비운 자리(6.25rem)로. 39.99rem은 옛 그래프 배치 기준(640px 미만)에 맞춘 값 */
+@media (max-width: 39.99rem) {
+  .constellation-switch {
+    top: auto;
+    bottom: 0;
+  }
+
+  /* 좁은 화면: 지도 아래쪽에 범례 줄 + 보기 전환 자리를 비워 별이 그 밑에 깔리지 않게 */
+  /* height: 100%가 있으면 bottom이 무시되어 이 여백이 비워지지 않았음 (2026-10-16 발견)
+     svg는 height: auto면 자기 비율로 높이를 정하므로 남는 높이를 직접 계산 */
+  .constellation-stage > svg {
+    bottom: auto;
+    height: calc(100% - 6.25rem);
+  }
+}
+
+/* 목록 화면: 페이지 머리 오른쪽에 보기 전환 + 글 수 */
+.page-header-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem 2rem;
+}

@@ -1,0 +1,27 @@
+/* ---------- 페이지 머리 칸 (PageHeader) ---------- */
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding: clamp(2.5rem, 7vw, 5rem) var(--cell-pad-x) 1.5rem;
+  border-bottom: var(--grid-line);
+}
+
+.page-header .eyebrow {
+  margin: 0 0 0.75rem;
+}
+
+.page-title {
+  margin: 0;
+  font-size: clamp(3rem, 9vw, 6rem);
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+  color: var(--color-text);
+}
+
+.page-header > p {
+  margin: 0;
+}

@@ -1,0 +1,58 @@
+/* ---------- 글 상세: 제목 칸 | 정보 칸 | 단색 띠 | 본문 ---------- */
+
+/* 머리 칸 순서: 보기 전환 → 짧은 러스트 막대(::before) → 제목 */
+.post-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(2rem, 5vw, 3.5rem) var(--cell-pad-x) 2rem;
+  border-bottom: var(--grid-line);
+}
+
+.post-view-switch {
+  order: -1;
+  margin-bottom: 1.75rem;
+}
+
+/* 제목 위 짧은 러스트 막대 (장식) */
+.post-header::before {
+  content: "";
+  display: block;
+  width: 3rem;
+  height: 0.375rem;
+  margin-bottom: 1.5rem;
+  background-color: var(--color-accent);
+}
+
+.post-title {
+  view-transition-name: post-title;
+  max-width: 56rem;
+  margin: 0;
+  font-size: clamp(2.25rem, 6vw, 4.5rem);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  color: var(--color-text);
+}
+
+.meta-cells {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  border-bottom: var(--grid-line);
+}
+
+.meta-cells > div {
+  padding: 1rem var(--cell-pad-x);
+  border-right: var(--grid-line);
+}
+
+.meta-cells a {
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
+/* 정보 칸과 본문 사이 단색 러스트 막대 (망점 띠는 써 보고 제외) */
+.post-band {
+  height: 0.5rem;
+  background-color: var(--color-accent);
+}

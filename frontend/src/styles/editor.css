@@ -1,0 +1,608 @@
+/* ---------- 글 편집기 (PostEditor, velog 구성 참고) ---------- */
+
+/* 화면에는 숨기고 스크린 리더에는 읽힘 */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 테두리 없는 입력 칸: 글자 자체가 화면 구성 (포커스는 깜빡이는 커서로 표시, 소유자 결정으로 외곽선 없음) */
+.editor-title,
+.editor-content {
+  font: inherit;
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  outline: none;
+  resize: none;
+}
+
+.editor-title::placeholder,
+.editor-content::placeholder {
+  color: var(--color-text);
+  opacity: 0.45;
+}
+
+/* 글 상세 머리 칸과 같은 구성: 러스트 막대 → 큰 제목 */
+.editor-head {
+  padding: clamp(2rem, 5vw, 3.5rem) var(--cell-pad-x) 1.5rem;
+  border-bottom: var(--grid-line);
+}
+
+.editor-head::before {
+  content: "";
+  display: block;
+  width: 3rem;
+  height: 0.375rem;
+  margin-bottom: 1.25rem;
+  background-color: var(--color-accent);
+}
+
+.editor-title {
+  display: block;
+  width: 100%;
+  field-sizing: content; /* 내용 길이에 맞춰 높이 자동 조절 */
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+
+/* 뉴스 스크랩 화면 (clip-new): 글 편집기와 같은 구성. 제목은 고칠 수 없어 입력 칸 대신 편집기 제목과 같은 크기의 글자 */
+.clip-title {
+  margin: 0.75rem 0 0;
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+
+.clip-source {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 1rem 0 0;
+  font-weight: 700;
+}
+
+.clip-source a {
+  color: var(--color-text);
+  text-decoration-color: var(--color-accent-strong);
+  text-underline-offset: 0.2em;
+}
+
+/* 이미 스크랩한 기사: 본문 칸 자리에 안내와 그 글 링크 */
+.clip-notice {
+  margin: 0;
+  padding: 2rem var(--cell-pad-x);
+  font-size: 1.25rem;
+  font-weight: 800;
+  border-bottom: var(--grid-line);
+}
+
+/* 주제 선택 (CategoryPicker): 줄마다 작은 라벨 | 칩들 | (만들기 글자 버튼)
+   선택은 칩(테두리 칸), 만들기는 밑줄 글자 버튼으로 생김새를 분리 */
+.category-picker {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+
+.picker-row {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+}
+
+.picker-label {
+  white-space: nowrap;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.picker-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* 하위 줄: 칩 시작선은 위 줄과 맞추고, 라벨 앞 꺾인 화살표로 큰 주제에서 이어짐을 표시 */
+.picker-row-sub .picker-label::before {
+  content: "↳ ";
+  letter-spacing: 0;
+}
+
+.picker-row-sub + .picker-row-sub .picker-label {
+  padding-left: 0.75rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 40rem) {
+  .picker-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .picker-label {
+    grid-column: 1 / -1;
+  }
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.375rem 0.875rem;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--color-text);
+  text-decoration: none;
+  background: transparent;
+  border: var(--grid-line);
+  cursor: pointer;
+}
+
+.chip input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.chip:hover,
+.chip:has(input:checked) {
+  color: var(--color-bg);
+  background-color: var(--color-accent-strong);
+}
+
+/* 키보드로 칩 사이를 이동할 때만 테두리 표시 */
+.chip:has(input:focus-visible) {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+/* "선택 안 함": 다른 칩보다 가볍게 */
+.chip-quiet {
+  font-weight: 500;
+  border-style: dashed;
+}
+
+/* [+] 칩: 점선 테두리로 선택 칩과 구분. 열리면 실선이 되고 입력 칸이 옆으로 펼쳐짐 */
+.chip-add {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px dashed var(--color-accent-strong);
+  transition: border-color var(--dur-quick) var(--ease-out-soft);
+}
+
+.chip-add.is-open {
+  border-style: solid;
+}
+
+.chip-add-toggle {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  padding: 0.375rem 0;
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition:
+    color var(--dur-quick) ease,
+    background-color var(--dur-quick) ease;
+}
+
+.chip-add-toggle:hover {
+  color: var(--color-bg);
+  background-color: var(--color-accent-strong);
+}
+
+/* + → × : 45도 회전 */
+.chip-add-icon {
+  display: block;
+  line-height: 1;
+  transition: transform var(--dur-ui) var(--ease-out-soft);
+}
+
+.is-open .chip-add-icon {
+  transform: rotate(45deg);
+}
+
+/* 폭 0 → 내용 폭: grid 열 0fr → 1fr 전환으로 auto 폭을 부드럽게 */
+.chip-add-field {
+  display: grid;
+  grid-template-columns: 0fr;
+  transition: grid-template-columns var(--dur-ui) var(--ease-out-soft);
+}
+
+.is-open .chip-add-field {
+  grid-template-columns: 1fr;
+}
+
+.chip-add-inner {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* 입력 칸과 ↵ 버튼은 아래에서 살짝 떠오르며 나타남 */
+.chip-add-inner input,
+.chip-add-submit {
+  opacity: 0;
+  transform: translateY(0.4rem);
+  transition:
+    opacity var(--dur-fade) ease,
+    transform var(--dur-ui) var(--ease-out-soft);
+}
+
+.is-open .chip-add-inner input,
+.is-open .chip-add-submit {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0.08s;
+}
+
+.chip-add-inner input {
+  width: 11rem;
+  padding: 0.375rem 0.75rem;
+  font: inherit;
+  font-size: 0.9375rem;
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  border-left: 1px solid var(--color-accent-strong);
+  outline: none;
+}
+
+.chip-add-inner input::placeholder {
+  color: var(--color-text);
+  opacity: 0.45;
+}
+
+.chip-add-submit {
+  width: 2.25rem;
+  align-self: stretch;
+  font: inherit;
+  font-weight: 700;
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.chip-add-submit:hover:not(:disabled) {
+  color: var(--color-bg);
+  background-color: var(--color-accent-strong);
+}
+
+.chip-add-submit:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+/* 새 칩, SUB 줄: 처음 나타날 때 위에서 살짝 내려오며 선명해짐 (@starting-style: 등장 직전 상태) */
+.chip,
+.picker-row-sub {
+  transition:
+    opacity var(--dur-fade) ease,
+    translate var(--dur-ui) var(--ease-out-soft),
+    color var(--dur-quick) ease,
+    background-color var(--dur-quick) ease;
+}
+
+@starting-style {
+  .chip,
+  .picker-row-sub {
+    opacity: 0;
+    translate: 0 -0.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip-add,
+  .chip-add-icon,
+  .chip-add-field,
+  .chip-add-inner input,
+  .chip-add-submit,
+  .chip,
+  .picker-row-sub {
+    transition: none;
+  }
+}
+
+.picker-error {
+  flex-basis: 100%;
+}
+
+/* 원문 | 미리보기 (좁은 화면은 위아래) */
+.editor-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 60vh;
+  border-bottom: var(--grid-line);
+}
+
+.editor-content {
+  min-height: 50vh;
+  padding: 1.5rem var(--cell-pad-x);
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+  line-height: 1.8;
+}
+
+/* 이미지를 끌어 본문 칸 위에 올렸을 때: 옅은 면으로 놓을 수 있음을 표시 */
+.editor-content[data-dragging] {
+  background-color: var(--color-surface);
+}
+
+.editor-preview {
+  min-width: 0;
+  padding: 1.5rem var(--cell-pad-x);
+  border-top: var(--grid-line);
+}
+
+@media (min-width: 60rem) {
+  .editor-panes {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .editor-preview {
+    border-top: 0;
+    border-left: var(--grid-line);
+  }
+}
+
+/* 좁은 화면(창을 반으로 나눈 경우·휴대폰)의 미리보기 팁 (2026-10-15 소유자 요청)
+   하단 바 미리보기 버튼을 누르면 본문 칸 위에 떠오름, 버튼·팁 누름·Esc로 닫힘 (hooks/usePreviewTip)
+   항상 그려 두고 data-open만 바꿔 열림·닫힘 모두 서서히 (Streak 팁과 같은 방식) */
+@media (max-width: 59.99rem) {
+  .editor-panes {
+    position: relative;
+  }
+
+  .editor-preview {
+    position: absolute;
+    z-index: 5;
+    /* 위치·높이는 열 때 usePreviewTip이 보이는 화면에 맞춰 정함 (아래는 JS 전 기본값) */
+    inset: 0.75rem 0.75rem auto;
+    max-height: calc(100% - 1.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background-color: var(--color-bg);
+    border: 2px solid var(--color-accent-strong);
+    opacity: 0;
+    visibility: hidden;
+    translate: 0 0.5rem;
+    scale: 0.98;
+    transform-origin: top center;
+    transition:
+      opacity var(--dur-ui) var(--ease-out-soft),
+      translate var(--dur-ui) var(--ease-out-soft),
+      scale var(--dur-ui) var(--ease-out-soft),
+      visibility 0s linear var(--dur-ui);
+  }
+
+  .editor-preview[data-open="true"] {
+    opacity: 1;
+    visibility: visible;
+    translate: 0 0;
+    scale: 1;
+    transition-delay: 0s;
+  }
+}
+
+@media (min-width: 60rem) {
+  .editor-preview-toggle {
+    display: none;
+  }
+}
+
+/* 미리보기를 연 동안은 버튼을 채워 열림 상태 표시 */
+.editor-preview-toggle[aria-pressed="true"] {
+  color: var(--color-bg);
+  background-color: var(--color-accent-strong);
+}
+
+/* 휴대폰: 하단 바(나가기·미리보기·게시 + 오류 문구)가 한 줄에 들어가도록 간격과 안쪽 여백을 줄임 */
+@media (max-width: 30rem) {
+  .editor-footer {
+    gap: 0.5rem;
+  }
+
+  .editor-footer .button-link,
+  .editor-footer .button-solid {
+    padding-inline: 0.75rem;
+  }
+
+  /* 휴대폰은 하단 바가 좁아 자동 저장 시각은 숨김 (저장은 그대로 됨) */
+  .autosave-status {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editor-preview {
+    transition: none;
+  }
+}
+
+/* 서식 도구 막대 (MarkdownToolbar, 2026-10-16): 머리 칸과 본문 칸 사이 한 줄, 묶음마다 세로 구분선
+   좁은 화면은 줄을 넘기지 않고 옆으로 밀어서 봄 (머리글 메뉴 줄과 같은 방식) */
+.md-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background-color: var(--color-bg);
+  border-bottom: var(--grid-line);
+}
+
+.md-toolbar::-webkit-scrollbar {
+  display: none;
+}
+
+.md-toolbar-group {
+  display: flex;
+  flex: none;
+  padding: 0.375rem 0.5rem;
+  border-right: 1px solid var(--color-line);
+}
+
+.md-toolbar-group:first-child {
+  padding-left: calc(var(--cell-pad-x) - 0.5rem);
+}
+
+.md-tool {
+  min-width: 2.25rem;
+  height: 2.25rem;
+  padding: 0 0.5rem;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition:
+    color var(--dur-quick) ease,
+    background-color var(--dur-quick) ease;
+}
+
+.md-tool:hover {
+  color: var(--color-bg);
+  background-color: var(--color-accent-strong);
+}
+
+.md-tool-wide {
+  padding: 0 0.75rem;
+}
+
+.md-tool svg {
+  display: block;
+  margin: auto;
+}
+
+/* B·I·S는 글자 모양 그대로 */
+.md-tool.is-italic {
+  font-style: italic;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.md-tool.is-strike {
+  text-decoration: line-through;
+}
+
+/* 임시 저장본 안내 줄 (DraftNotice): 편집기 맨 위 */
+.draft-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.75rem var(--cell-pad-x);
+  font-weight: 700;
+  border-bottom: var(--grid-line);
+}
+
+.draft-notice > span {
+  margin-right: auto;
+}
+
+/* 하단 바의 마지막 자동 저장 시각: 작게, 선택되지 않은 글자 색 */
+.autosave-status {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+/* 하단 고정 바: 나가기 | 오류 문구 | 게시 */
+.editor-footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.875rem var(--cell-pad-x);
+  background-color: var(--color-bg);
+  border-top: var(--grid-line);
+}
+
+.editor-footer .button-solid {
+  margin-left: auto;
+}
+
+.form-error {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* 채운 버튼: 진한 러스트 칸 + 세이지 글자 (4.59:1), 주요 동작(게시, 저장)에만 사용 */
+.button-solid {
+  padding: 0.625rem 1.5rem;
+  white-space: nowrap;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  color: var(--color-bg);
+  background-color: var(--color-accent-strong);
+  border: var(--grid-line);
+  cursor: pointer;
+}
+
+.button-solid:hover {
+  color: var(--color-text);
+  background-color: transparent;
+}
+
+.button-solid:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+/* "더 보기" 버튼 (PostCards) */
+.more-row {
+  display: flex;
+  justify-content: center;
+  padding: 1.25rem var(--cell-pad-x);
+  border-bottom: var(--grid-line);
+}
+
+.more-button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 800;
+  color: var(--color-text);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent-strong);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.35em;
+  cursor: pointer;
+  transition: text-decoration-thickness var(--dur-quick) ease;
+}
+
+.more-button:hover {
+  text-decoration-thickness: 4px;
+}
+
+.more-count {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.1em;
+}

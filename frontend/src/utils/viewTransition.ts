@@ -2,7 +2,7 @@ import { useState, type CSSProperties } from 'react'
 
 // 주제 이름의 공유 요소 전환 이름 (하위 주제 칸 이름, 주제 화면 제목 공용)
 // 주제 id별(cat-80)이라 한 화면 안에서 겹치지 않고, 칸 이름 ↔ 다음 화면 제목이 같은 이름으로 짝이 됨. 모양은 class로 한 번에 지정
-// heading: 화면 제목(h1)이면 짝이 없을 때도 기다리지 않고 바로 떠오름 (index.css *.page-heading)
+// heading: 화면 제목(h1)이면 짝이 없을 때도 기다리지 않고 바로 떠오름 (styles/view-transitions.css *.page-heading)
 export function categoryTitleTransition(id: number, heading = false): CSSProperties {
   return {
     viewTransitionName: `cat-${id}`,

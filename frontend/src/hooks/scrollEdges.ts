@@ -1,5 +1,5 @@
 // 가로로 밀어서 보는 줄(머리글 메뉴 줄, 편집기 도구 막대): 가려진 쪽이 있으면 can-scroll-left/right 클래스
-// index.css가 그쪽 끝을 흐리게(mask) 해서 더 있다는 것을 알림
+// styles/layout.css가 그쪽 끝을 흐리게(mask) 해서 더 있다는 것을 알림
 export function updateScrollEdges(el: HTMLElement) {
   el.classList.toggle('can-scroll-left', el.scrollLeft > 1)
   el.classList.toggle('can-scroll-right', el.scrollWidth - el.clientWidth - el.scrollLeft > 1)

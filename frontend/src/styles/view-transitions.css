@@ -1,0 +1,177 @@
+/* 화면 전환(View Transition, 별 확대 뒤 주제 화면으로): 이전 화면이 흐려지며 새 화면이 떠오름 */
+::view-transition-old(root) {
+  animation: var(--dur-ui) var(--ease-out-soft) both vt-fade-out;
+}
+
+/* 머리글: 두 화면에서 같은 모양이라 그대로 두되, 활성 메뉴 색 변화만 교차 */
+::view-transition-group(site-header) {
+  animation-duration: var(--dur-fade);
+}
+
+::view-transition-new(root) {
+  animation: var(--dur-ui) var(--ease-out-soft) both vt-rise-in;
+}
+
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+/* 제목 이동 (공유 요소 전환): 프리로더 로고 이동과 같은 --dur-travel + --ease-travel */
+::view-transition-group(post-title),
+::view-transition-group(*.category-title) {
+  animation-duration: var(--dur-travel);
+  animation-timing-function: var(--ease-travel);
+}
+
+/* 작은 제목 → 큰 제목: 가로세로 비율이 달라도 글자가 늘어나 보이지 않게 높이 기준으로 맞춤 */
+::view-transition-old(post-title),
+::view-transition-new(post-title),
+::view-transition-old(*.category-title),
+::view-transition-new(*.category-title) {
+  width: auto;
+  height: 100%;
+  object-fit: contain;
+  object-position: left center;
+}
+
+/* 출발·도착 제목이 오래 겹쳐 잔상(이중 글자)이 보이지 않도록 교차 시간을 짧게 */
+::view-transition-old(post-title),
+::view-transition-old(*.category-title) {
+  animation: var(--dur-fade) ease both vt-fade-out;
+}
+
+::view-transition-new(post-title),
+::view-transition-new(*.category-title) {
+  animation: var(--dur-fade) ease both vt-fade-in;
+}
+
+/* 글 화면에 들어올 때(화면 전환 중): 정보 줄·띠·본문은 제목이 자리를 잡은 뒤 떠오름 (주제 칸 전환과 같은 순서)
+   그래프 글 별, Streak 팁, 글 카드 어디서 들어와도 같음 */
+.is-vt-enter {
+  animation: tile-in var(--dur-ui) var(--ease-out-soft) calc(var(--dur-travel) * 0.6) both;
+}
+
+/* 하위 주제 판 ↔ 판(2칸 → 4칸 → 글 카드): 판 자리와 크기는 이어지고 내용은 서서히 흐려지며 바뀜 */
+::view-transition-group(category-board) {
+  animation-duration: var(--dur-travel);
+  animation-timing-function: var(--ease-travel);
+}
+
+::view-transition-old(category-board) {
+  animation: var(--dur-ui) ease both vt-fade-out;
+}
+
+::view-transition-new(category-board) {
+  animation: var(--dur-ui) ease calc(var(--dur-fade) * 0.5) both vt-fade-in;
+}
+
+::view-transition-old(category-board),
+::view-transition-new(category-board) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+/* 짝이 없는 주제 이름(새 화면에만 있는 하위 주제 칸 이름)은 제목 이동이 거의 끝난 뒤 떠오름 (이동하는 제목과 겹치지 않도록)
+   떠나는 화면에만 있는 이름(이전 화면 제목 등)은 바로 흐려짐 */
+::view-transition-new(*.category-title):only-child {
+  animation: var(--dur-ui) var(--ease-out-soft) calc(var(--dur-travel) * 0.6) both vt-rise-in;
+}
+
+/* 모여든 별 표지(✦·◎) → 칸 (2026-10-13 소유자 결정: 합쳐질 때 더 커지지 않게)
+   별은 모일 때 커진 크기 그대로(object-fit: none) 칸 가운데로 날아가고, 칸이 그 주위로 펼쳐지며 나타남 */
+::view-transition-group(*.gather-tile) {
+  animation-duration: var(--dur-travel);
+  animation-timing-function: var(--ease-travel);
+}
+
+::view-transition-old(*.gather-tile) {
+  /* 별 그림은 표지 크기(--gather-size) 그대로 무리(group) 한가운데에 고정 */
+  inset: 0;
+  width: var(--gather-size);
+  height: var(--gather-size);
+  margin: auto;
+  object-fit: contain;
+  animation: calc(var(--dur-travel) * 0.4) ease calc(var(--dur-travel) * 0.6) both vt-fade-out;
+}
+
+::view-transition-new(*.gather-tile) {
+  animation: calc(var(--dur-travel) * 0.6) ease calc(var(--dur-travel) * 0.3) both vt-fade-in;
+}
+
+/* 짝이 없는 칸: 새로 생기는 칸은 제목이 자리 잡은 뒤 떠오르고, 사라지는 칸은 흐려짐 */
+::view-transition-new(*.gather-tile):only-child {
+  animation: var(--dur-ui) var(--ease-out-soft) calc(var(--dur-travel) * 0.6) both vt-rise-in;
+}
+
+::view-transition-old(*.gather-tile):only-child {
+  animation: var(--dur-ui) ease both vt-fade-out;
+}
+
+/* 홈 그래프의 Card 글자 → Category 화면 제목: 자리·크기는 이어지고 글자는 Card에서 Category로 서서히 바뀜 */
+::view-transition-group(view-title) {
+  animation-duration: var(--dur-travel);
+  animation-timing-function: var(--ease-travel);
+}
+
+::view-transition-old(view-title),
+::view-transition-new(view-title) {
+  width: auto;
+  height: 100%;
+  object-fit: contain;
+  object-position: left center;
+}
+
+::view-transition-old(view-title) {
+  animation: calc(var(--dur-travel) * 0.6) ease both vt-fade-out;
+}
+
+::view-transition-new(view-title) {
+  animation: calc(var(--dur-travel) * 0.6) ease calc(var(--dur-travel) * 0.3) both vt-fade-in;
+}
+
+/* 화면 제목(h1)은 짝이 없어도 기다리지 않고 바로 떠오름 (예: 글 화면에서 뒤로 와 주제 화면 제목이 새로 생길 때) */
+::view-transition-new(*.page-heading):only-child {
+  animation: var(--dur-ui) var(--ease-out-soft) both vt-rise-in;
+}
+
+::view-transition-old(*.category-title):only-child {
+  animation: var(--dur-fade) ease both vt-fade-out;
+}
+
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-group(post-title),
+  ::view-transition-old(post-title),
+  ::view-transition-new(post-title),
+  ::view-transition-group(category-board),
+  ::view-transition-old(category-board),
+  ::view-transition-new(category-board),
+  ::view-transition-group(*.gather-tile),
+  ::view-transition-old(*.gather-tile),
+  ::view-transition-new(*.gather-tile),
+  ::view-transition-group(view-title),
+  ::view-transition-old(view-title),
+  ::view-transition-new(view-title),
+  ::view-transition-group(*.category-title),
+  ::view-transition-old(*.category-title),
+  ::view-transition-new(*.category-title) {
+    animation: none;
+  }
+}

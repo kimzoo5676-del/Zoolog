@@ -1,0 +1,13 @@
+/* ---------- 소유자 전용: 글 상세 수정·삭제 버튼 ---------- */
+
+.owner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 1rem var(--cell-pad-x);
+  border-bottom: var(--grid-line);
+}
+
+.owner-actions form {
+  display: contents;
+}

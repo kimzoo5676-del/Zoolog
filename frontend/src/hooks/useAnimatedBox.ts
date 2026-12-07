@@ -4,7 +4,7 @@ import { prefersReducedMotion } from '../utils/motion'
 export type Box = { x: number; y: number; w: number; h: number }
 
 // 확대·축소 시간: 첫 진입 프리로더(Z 채움 1.3초, 로고 이동 0.8초)와 비슷한 속도감
-const ZOOM_MS = 1000 // index.css --dur-move와 같게 유지 (크기·위치가 크게 바뀌는 움직임)
+const ZOOM_MS = 1000 // styles/base.css --dur-move와 같게 유지 (크기·위치가 크게 바뀌는 움직임)
 
 // 천천히 출발해 가속한 뒤 부드럽게 멈추는 곡선 (ease-in-out cubic, CSS --ease-in-out-soft와 비슷한 느낌)
 // 처음부터 빠르게 튀어나가는 ease-out은 "뚝딱" 느낌이라 프리로더와 같은 계열로 통일
