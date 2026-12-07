@@ -14,7 +14,7 @@ resources:
 images:
   - name: zoolog-backend
     newName: ghcr.io/kimzoo5676-del/zoolog-backend
-    newTag: aca4cd8f4bcc4107da43502d2947d489cc8cfbe0
+    newTag: 2aaa276793bfcd8a3ca2618c18419c45ed44b9d3
   - name: zoolog-web
     newName: ghcr.io/kimzoo5676-del/zoolog-web
-    newTag: b203aec875238a2b38430b52a639a2a33d9c4c39
+    newTag: 2aaa276793bfcd8a3ca2618c18419c45ed44b9d3
