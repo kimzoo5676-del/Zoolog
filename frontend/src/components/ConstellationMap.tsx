@@ -1,11 +1,17 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
-import { href, Link, useNavigate } from 'react-router'
+import { href, useNavigate } from 'react-router'
 import type { Category } from '../api/category'
 import type { PostSummary } from '../api/post'
 import { useMapHighlight } from '../hooks/mapHighlight'
+import { useAnimatedBox, type Box } from '../hooks/useAnimatedBox'
 import { layoutConstellation, type StarNode } from '../utils/constellation'
-import { centeredLabelRect, overlaps, placeLabels, textWidth, type LabelPlacement, type Rect } from '../utils/labelPlacement'
-import { registerHomeCategoryHandler, tileTransition } from '../utils/viewTransition'
+import type { LabelPlacement } from '../utils/labelPlacement'
+import { prefersReducedMotion } from '../utils/motion'
+import { tileTransition } from '../utils/viewTransition'
+import { categoryIdOf, POST_CORE, topicTitleOffset } from './constellation/geometry'
+import { layoutPostLabels, layoutTopicLabels } from './constellation/labels'
+import { HoverTitle, Star, StarShape } from './constellation/Star'
+import { useGather } from './constellation/useGather'
 import { ViewSwitch } from './ViewSwitch'
 
 type ConstellationMapProps = {
@@ -16,51 +22,6 @@ type ConstellationMapProps = {
   onFocusChange: (slug: string | null) => void
 }
 
-// 확대·축소 시간: 첫 진입 프리로더(Z 채움 1.3초, 로고 이동 0.8초)와 비슷한 속도감
-const GATHER_MS = 800 // index.css --dur-travel과 같게 유지 (별이 큰 주제 별로 모여드는 시간)
-const ZOOM_MS = 1000 // index.css --dur-move와 같게 유지 (크기·위치가 크게 바뀌는 움직임)
-
-// 단계마다 다른 별 모양 (성도에서 등급마다 기호를 달리하는 방식)
-// 큰 주제 ✦ 4갈래 별 / 하위 주제 ◎ 고리 두른 별 / 세부 주제 ◆ 마름모 / 글 • 점
-function sparkle(size: number) {
-  return `M0 ${-size} Q0 0 ${size} 0 Q0 0 0 ${size} Q0 0 ${-size} 0 Q0 0 0 ${-size} Z`
-}
-
-function diamond(size: number) {
-  return `M0 ${-size} L${size} 0 L0 ${size} L${-size} 0 Z`
-}
-
-// 단계별 별 크기·이름표 크기 (화면 px)
-const STAR = {
-  1: { core: 14, hit: 24, label: 17, labelY: 36 },
-  2: { core: 4.6, hit: 17, label: 14, labelY: 27 },
-  3: { core: 6, hit: 14, label: 13, labelY: 22 },
-} as const
-const POST_CORE = 3.6 // 글 별 반지름
-
-// 주제 단계별 별 크기 (4단계 이상이 생겨도 세부 주제 모양)
-function starSize(depth: number) {
-  return STAR[Math.min(3, Math.max(1, depth)) as 1 | 2 | 3]
-}
-
-// 주제 별 id("cat-80") → 주제 id
-function categoryIdOf(node: StarNode) {
-  return Number(node.id.slice(4))
-}
-
-function StarShape({ depth, px }: { depth: number; px: number }) {
-  if (depth <= 1) return <path d={sparkle(STAR[1].core * px)} />
-  if (depth === 2) {
-    return (
-      <>
-        <circle r={STAR[2].core * px} />
-        <circle r={STAR[2].core * 2.1 * px} fill="none" stroke="currentColor" strokeWidth={1.3 * px} />
-      </>
-    )
-  }
-  return <path d={diamond(STAR[3].core * px)} />
-}
-
 // 범례: 모양마다 무엇인지 (지도 왼쪽 아래)
 const LEGEND = [
   { depth: 1, label: 'Category' },
@@ -69,51 +30,6 @@ const LEGEND = [
   { depth: 0, label: 'Post' },
 ]
 
-type Box = { x: number; y: number; w: number; h: number }
-
-function prefersReducedMotion() {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
-
-// 천천히 출발해 가속한 뒤 부드럽게 멈추는 곡선 (ease-in-out cubic, CSS --ease-in-out-soft와 비슷한 느낌)
-// 처음부터 빠르게 튀어나가는 ease-out은 "뚝딱" 느낌이라 프리로더와 같은 계열로 통일
-function easeInOut(t: number) {
-  return t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2
-}
-
-// 보이는 범위(viewBox)를 목표로 부드럽게 옮김: 화면을 키우는 대신 범위를 좁히므로 별·글자는 같은 크기로 유지
-// initial: 처음 그릴 때의 범위 (다른 화면에서 ?focus=로 들어오면 전체 지도에서 시작해 확대되며 들어옴)
-function useAnimatedBox(target: Box, initial: Box): Box {
-  const [box, setBox] = useState(initial)
-  const current = useRef(initial)
-
-  useEffect(() => {
-    const from = current.current
-    if (prefersReducedMotion()) {
-      current.current = target
-      setBox(target)
-      return
-    }
-    const start = performance.now()
-    let frame = requestAnimationFrame(function step(now) {
-      const t = Math.min(1, (now - start) / ZOOM_MS)
-      const e = easeInOut(t)
-      const next = {
-        x: from.x + (target.x - from.x) * e,
-        y: from.y + (target.y - from.y) * e,
-        w: from.w + (target.w - from.w) * e,
-        h: from.h + (target.h - from.h) * e,
-      }
-      current.current = next
-      setBox(next)
-      if (t < 1) frame = requestAnimationFrame(step)
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [target])
-
-  return box
-}
-
 // 홈 별자리 지도 (Obsidian 그래프 뷰에서 착안, 별자리 표현)
 // 주제 별을 누르면 지도 안에서 그 별자리로 확대 (목록 화면으로 이동하지 않음), 목록은 오른쪽 위 "Graph | Card" 전환으로
 // 키보드·스크린 리더는 주제 별(링크)로 이동, Enter로 확대, Esc로 한 단계 축소
@@ -121,10 +37,6 @@ export function ConstellationMap({ categories, posts, focusSlug, onFocusChange }
   const svgRef = useRef<SVGSVGElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [activeId, setActiveId] = useState<string | null>(null)
-  // 화면을 떠나기 전 별이 모여드는 연출 (2026-10-13 소유자 결정)
-  // all: Card(큰 주제 바둑판)로 갈 때 모든 별이 각자의 큰 주제 별(✦)로
-  // category: 머리글 주제 메뉴를 누를 때 그 주제의 글·세부 주제 별이 각자의 하위 주제 별(◎)로, 다른 별은 흐려짐
-  const [gathering, setGathering] = useState<{ mode: 'all' } | { mode: 'category'; topId: string } | null>(null)
   const navigate = useNavigate()
 
   // 큰 주제 별자리는 2×2 사분면 자리, 휴대폰(지도 폭 480px 미만)만 1열 (utils/constellation.ts gridPositions)
@@ -148,53 +60,8 @@ export function ConstellationMap({ categories, posts, focusSlug, onFocusChange }
     () => nodes.filter((n) => n.kind === 'top').sort((a, b) => categoryIdOf(a) - categoryIdOf(b)),
     [nodes],
   )
-  // 모여들 자리까지의 거리 (지도 단위): all은 큰 주제 별, category는 그 주제 안에서 하위 주제 별(2단계)
-  const gatherOffset = useMemo(() => {
-    const map = new Map<string, { x: number; y: number }>()
-    if (!gathering) return map
-    for (const node of nodes) {
-      let target = node
-      if (gathering.mode === 'all') {
-        while (target.parentId && byId.get(target.parentId)) target = byId.get(target.parentId)!
-      } else if (node.clusterId === byId.get(gathering.topId)?.clusterId) {
-        while (target.depth > 2 && target.parentId && byId.get(target.parentId)) target = byId.get(target.parentId)!
-      }
-      map.set(node.id, { x: target.x - node.x, y: target.y - node.y })
-    }
-    return map
-  }, [nodes, byId, gathering])
-  // 모인 별 표지: all은 큰 주제 별(✦), category는 그 주제의 하위 주제 별(◎). 주제 id 순 = 다음 화면 칸 순서
-  const gatherTargets = useMemo(() => {
-    if (!gathering) return []
-    if (gathering.mode === 'all') return topNodes
-    return nodes
-      .filter((n) => n.kind === 'sub' && n.parentId === gathering.topId)
-      .sort((a, b) => categoryIdOf(a) - categoryIdOf(b))
-  }, [gathering, nodes, topNodes])
-
-  // 별이 모인 뒤 화면 전환하는 예약: 그사이 다른 곳으로 이동하면(뒤로 가기 등) 지도가 사라지며 취소
-  const gatherTimerRef = useRef<number | undefined>(undefined)
-  useEffect(() => () => window.clearTimeout(gatherTimerRef.current), [])
-  function navigateAfterGather(to: string) {
-    window.clearTimeout(gatherTimerRef.current)
-    // 별이 거의 다 모였을 때 화면 전환을 시작해 모인 별이 곧바로 칸으로 이어지도록
-    gatherTimerRef.current = window.setTimeout(() => navigate(to, { viewTransition: true }), GATHER_MS * 0.8)
-  }
-
-  // 머리글 주제 메뉴를 누르면 이 지도가 받아 별을 모은 뒤 이동 (blog-layout → utils/viewTransition 등록)
-  useEffect(() => {
-    if (prefersReducedMotion()) return
-    return registerHomeCategoryHandler((categoryId) => {
-      const top = byId.get(`cat-${categoryId}`)
-      if (!top?.slug) return false
-      setActiveId(null)
-      setGathering({ mode: 'category', topId: top.id })
-      navigateAfterGather(href('/categories/:slug', { slug: top.slug }))
-      return true
-    })
-    // navigateAfterGather는 ref와 navigate만 쓰므로 의존성에서 제외
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [byId, navigate])
+  // 화면을 떠나기 전 별이 모여드는 연출 (constellation/useGather): Card·머리글 주제 메뉴로 갈 때
+  const { gathering, gatherOffset, gatherTargets, startGather } = useGather(nodes, byId, topNodes, () => setActiveId(null))
 
   // 별마다 상위 별 목록 (강조·확대 범위 계산용)
   const ancestors = useMemo(() => {
@@ -274,9 +141,7 @@ export function ConstellationMap({ categories, posts, focusSlug, onFocusChange }
   function gatherThenOpenCards(event: MouseEvent) {
     if (event.metaKey || event.ctrlKey || prefersReducedMotion()) return
     event.preventDefault()
-    setActiveId(null)
-    setGathering({ mode: 'all' })
-    navigateAfterGather('/posts')
+    startGather({ mode: 'all' }, href('/posts'))
   }
 
   // preserveAspectRatio="xMidYMid meet": 보이는 범위 전체가 들어가는 배율, 남는 쪽은 가운데 정렬 여백
@@ -353,60 +218,14 @@ export function ConstellationMap({ categories, posts, focusSlug, onFocusChange }
   // 글 제목 자리: 확대가 끝난 배율 기준으로 한 번 계산 (확대 중에 자리가 바뀌며 흔들리지 않도록)
   const targetScale = size.width > 0 ? Math.min(size.width / focusBox.w, size.height / focusBox.h) : 1
 
-  // 주제 이름표 정리: 큰 주제부터 차례로 놓고, 이미 놓인 이름과 겹치는 작은 주제 이름은 숨김(가리키면 보임)
-  // 큰 주제 이름은 항상 보임. 확대가 끝난 배율 기준이라 확대 중에 이름이 깜빡이지 않음
-  const { crowdedLabels, aboveLabels } = useMemo(() => {
-    const hidden = new Set<string>()
-    // 아래 자리가 이미 놓인 이름과 겹치면 별 위쪽에 놓아 봄 (2026-10-16: 휴대폰에서 큰 주제 이름끼리 겹침)
-    const above = new Set<string>()
-    const placed: Rect[] = []
-    const categoriesInView = nodes
-      .filter((n) => n.kind !== 'post' && (!focusGroup || focusGroup.has(n.id)))
-      .sort((a, b) => a.depth - b.depth)
-    for (const n of categoriesInView) {
-      const size = starSize(n.depth)
-      const x = n.x * targetScale
-      const y = n.y * targetScale
-      const below = centeredLabelRect(x, y, n.label, size.label, size.labelY)
-      const top = centeredLabelRect(x, y, n.label, size.label, labelAboveY(n.depth))
-      const free = (rect: Rect) => !placed.some((other) => overlaps(rect, other))
-      if (free(below)) {
-        placed.push(below)
-      } else if (free(top)) {
-        above.add(n.id)
-        placed.push(top)
-      } else if (n.depth > 1) {
-        hidden.add(n.id)
-      } else {
-        // 큰 주제 이름은 자리가 없어도 보임
-        placed.push(below)
-      }
-    }
-    return { crowdedLabels: hidden, aboveLabels: above }
-  }, [nodes, focusGroup, targetScale])
+  // 주제 이름표 정리(겹치는 작은 주제 이름은 숨김·위로)와 글 제목 자리 (constellation/labels)
+  const { crowdedLabels, aboveLabels } = useMemo(
+    () => layoutTopicLabels(nodes, focusGroup, targetScale),
+    [nodes, focusGroup, targetScale],
+  )
   const labelPlacements = useMemo(() => {
     if (!showPostLabels || !focusGroup) return new Map<string, LabelPlacement>()
-    const group = nodes.filter((n) => focusGroup.has(n.id))
-    const toScreen = (n: StarNode) => ({ x: n.x * targetScale, y: n.y * targetScale })
-    return placeLabels(
-      group
-        .filter((n) => n.kind === 'post')
-        .map((n) => ({
-          id: n.id,
-          ...toScreen(n),
-          text: n.label,
-          preferLeft: n.parentId ? n.x < (byId.get(n.parentId)?.x ?? n.x) : false,
-        })),
-      group.map(toScreen),
-      // 주제 이름표(별 아래 가운데) 자리도 피함
-      group
-        .filter((n) => n.kind !== 'post')
-        .map((n) => {
-          const size = starSize(n.depth)
-          const p = toScreen(n)
-          return centeredLabelRect(p.x, p.y, n.label, size.label, aboveLabels.has(n.id) ? labelAboveY(n.depth) : size.labelY)
-        }),
-    )
+    return layoutPostLabels(nodes, focusGroup, targetScale, byId, aboveLabels)
   }, [showPostLabels, focusGroup, nodes, targetScale, byId, aboveLabels])
 
   return (
@@ -590,170 +409,6 @@ export function ConstellationMap({ categories, posts, focusSlug, onFocusChange }
           />
         )}
       </div>
-    </div>
-  )
-}
-
-type StarProps = {
-  node: StarNode
-  px: number
-  // null: 아무것도 가리키지 않음, true/false: 강조 여부
-  lit: boolean | null
-  // 확대한 묶음 밖의 별
-  faint: boolean
-  hideLabel: boolean
-  // 주제 이름을 별 아래 대신 위에 (아래 자리가 다른 이름과 겹칠 때)
-  labelAbove?: boolean
-  // 글 별 제목 표시 (가장 깊은 단계까지 확대했을 때)
-  showLabel: boolean
-  onActivate: () => void
-  onLeave: () => void
-  // 글 제목 자리 (겹침을 피해 고른 위치, 화면 px)
-  labelPlacement?: LabelPlacement
-  onZoom: (event: MouseEvent, node: StarNode) => void
-  // 마우스를 올린 글 별 (커지고, 자기 작은 제목은 숨김: 떠오른 큰 제목과 겹치지 않도록)
-  isTarget?: boolean
-  // Card·머리글 주제 메뉴로 갈 때 모여들 별까지의 거리 (지도 단위)
-  gather?: { x: number; y: number }
-  onOpenPost: (event: MouseEvent, node: StarNode) => void
-}
-
-function Star({
-  node,
-  px,
-  lit,
-  faint,
-  hideLabel,
-  labelAbove,
-  showLabel,
-  labelPlacement,
-  onActivate,
-  onLeave,
-  onZoom,
-  isTarget,
-  onOpenPost,
-  gather,
-}: StarProps) {
-  const className = `star star-${node.kind}${lit === false ? ' is-dim' : ''}${lit ? ' is-lit' : ''}${
-    faint ? ' is-faint' : ''
-  }${hideLabel ? ' is-label-hidden' : ''}${isTarget ? ' is-target' : ''}`
-  const style = {
-    '--reveal': node.reveal,
-    '--twinkle': (node.postId ?? 0) % 7,
-    ...(gather && { '--gx': `${gather.x}px`, '--gy': `${gather.y}px` }),
-  } as CSSProperties
-  const transform = `translate(${node.x} ${node.y})`
-
-  if (node.kind === 'post') {
-    return (
-      <g
-        className={className}
-        style={style}
-        transform={transform}
-        onPointerEnter={onActivate}
-        onPointerLeave={onLeave}
-        onClick={(event) => onOpenPost(event, node)}
-        aria-hidden="true"
-      >
-        {/* 작은 별도 누르기 쉽도록 보이지 않는 넓은 영역 */}
-        <circle r={12 * px} className="star-hit" />
-        <circle r={POST_CORE * px} className="star-core" />
-        {/* 제목: 이웃 제목·별과 겹치지 않는 자리 (utils/labelPlacement.ts) */}
-        {showLabel && (
-          <text
-            className="star-label star-post-label"
-            x={(labelPlacement?.dx ?? 10) * px}
-            y={(labelPlacement?.dy ?? 4.5) * px}
-            textAnchor={labelPlacement?.anchor ?? 'start'}
-            fontSize={13 * px}
-            strokeWidth={4 * px}
-          >
-            {node.label}
-          </text>
-        )}
-      </g>
-    )
-  }
-
-  const size = starSize(node.depth)
-  // SVG 안의 Link는 SVG <a>로 렌더링됨. 위치 이동은 바깥 <g>가 담당
-  // 일반 클릭·Enter는 지도 안 확대, Ctrl/Cmd 클릭은 주제 목록 화면을 새 탭으로
-  return (
-    <g transform={transform}>
-      <Link
-        to={href('/categories/:slug', { slug: node.slug ?? '' })}
-        className={className}
-        style={style}
-        onClick={(event) => onZoom(event, node)}
-        onPointerEnter={onActivate}
-        onPointerLeave={onLeave}
-        onFocus={onActivate}
-        onBlur={onLeave}
-      >
-        <circle r={size.hit * px} className="star-hit" />
-        <g className="star-core">
-          <StarShape depth={node.depth} px={px} />
-        </g>
-        <text
-          className="star-label"
-          y={(labelAbove ? labelAboveY(node.depth) : size.labelY) * px}
-          textAnchor="middle"
-          fontSize={size.label * px}
-          strokeWidth={4 * px}
-        >
-          {node.label}
-        </text>
-      </Link>
-    </g>
-  )
-}
-
-// 주제 이름을 별 위에 놓을 때의 글자 기준선 (아래 자리와 별을 사이에 두고 대칭)
-function labelAboveY(depth: number) {
-  const size = starSize(depth)
-  return -(size.labelY - size.label) - 2
-}
-
-// 주제 별 큰 이름의 세로 위치 보정(화면 px): 작은 이름 글자의 윗변 높이에서 시작하도록
-// (.hover-title.is-below가 0.75rem 아래로 내리므로 그만큼 뺌)
-function topicTitleOffset(depth: number) {
-  const size = starSize(depth)
-  return size.labelY - size.label - 12
-}
-
-type HoverTitleProps = {
-  node: StarNode
-  // 큰 제목 위 작은 글자: 글은 주제 이름, 주제는 상위 주제 이름(큰 주제는 없음)
-  group?: string
-  x: number
-  y: number
-  stageWidth: number
-  placement?: LabelPlacement
-}
-
-// 큰 제목이 놓일 쪽: right(별 오른쪽), left(별 왼쪽), above(별 위), below(별 아래)
-function HoverTitle({ node, group, x, y, stageWidth, placement }: HoverTitleProps) {
-  const side = placement
-    ? placement.anchor === 'end'
-      ? 'left'
-      : placement.anchor === 'middle'
-        ? placement.dy < 0
-          ? 'above'
-          : 'below'
-        : 'right'
-    : // 오른쪽에 큰 제목(20px, 굵기 900)이 실제로 안 들어갈 때만 왼쪽
-      x + 14 + textWidth(node.label, 20, 900) > stageWidth
-      ? 'left'
-      : 'right'
-
-  return (
-    <div
-      className={`hover-title is-${side}${node.kind === 'post' ? '' : ' is-topic'}`}
-      style={{ left: x, top: y }}
-      aria-hidden="true"
-    >
-      {group && <span className="hover-title-group">{group}</span>}
-      <span className="hover-title-text">{node.label}</span>
     </div>
   )
 }
