@@ -3,6 +3,7 @@ package com.zoolog.clip;
 import com.zoolog.category.Category;
 import com.zoolog.category.CategoryRepository;
 import com.zoolog.category.CategoryService;
+import com.zoolog.post.Post;
 import com.zoolog.post.PostDetailResponse;
 import com.zoolog.post.PostRepository;
 import com.zoolog.post.PostRequest;
@@ -30,7 +31,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class ClipService {
 
     static final String TOP_NAME = "Tech Clipping";
-    private static final int TITLE_MAX = 200;
+    private static final String ALREADY_CLIPPED = "이미 스크랩한 기사예요";
     // 월요일 시작, 1일이 들어 있는 주가 Week 1 (Streak 달력과 같은 기준)
     private static final WeekFields WEEK = WeekFields.of(DayOfWeek.MONDAY, 1);
 
@@ -53,8 +54,8 @@ public class ClipService {
     @Transactional
     public PostDetailResponse create(ClipRequest request) {
         URI url = articleUrl(request.url());
-        if (clipRepository.findByUrl(url.toString()).isPresent()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 스크랩한 기사예요");
+        if (clipRepository.existsByUrl(url.toString())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, ALREADY_CLIPPED);
         }
         LocalDate today = LocalDate.now(clock);
         Category top = findOrCreate(TOP_NAME, null);
@@ -66,7 +67,7 @@ public class ClipService {
             clipRepository.save(new NewsClip(url.toString(), postRepository.getReferenceById(created.id())));
         } catch (DataIntegrityViolationException e) {
             // 같은 기사를 동시에 두 번 게시: 먼저 저장된 쪽만 남고 이 요청은 글까지 롤백
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 스크랩한 기사예요");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, ALREADY_CLIPPED);
         }
         return created;
     }
@@ -86,7 +87,7 @@ public class ClipService {
 
     static String title(ClipRequest request, LocalDate date) {
         String title = date.getMonthValue() + "." + date.getDayOfMonth() + " " + request.title().strip();
-        return title.length() <= TITLE_MAX ? title : title.substring(0, TITLE_MAX - 1) + "…";
+        return title.length() <= Post.TITLE_MAX ? title : title.substring(0, Post.TITLE_MAX - 1) + "…";
     }
 
     // [기사 제목](<주소>) · 언론사 + 빈 줄 + 소유자가 쓴 본문. 꺾쇠로 감싼 주소는 괄호가 들어 있어도 링크가 끊기지 않음 (CommonMark)
@@ -114,9 +115,8 @@ public class ClipService {
         String slug = CategoryService.toSlug(name);
         return categoryRepository.findBySlug(slug)
                 .map((found) -> {
-                    Long foundParent = found.isTopLevel() ? null : found.getParent().getId();
                     Long expected = parent == null ? null : parent.getId();
-                    if (!Objects.equals(foundParent, expected)) {
+                    if (!Objects.equals(found.getParentId(), expected)) {
                         throw new ResponseStatusException(HttpStatus.CONFLICT, "'" + name + "' 주제가 다른 자리에 이미 있어요");
                     }
                     return found;

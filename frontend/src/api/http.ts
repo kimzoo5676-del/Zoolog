@@ -28,6 +28,20 @@ export async function getJson<T>(url: string, fallback: string, signal?: AbortSi
   return response.json() as Promise<T>
 }
 
+// 조회 중 "없음"을 뜻하는 상태 코드(204 비로그인·스크랩 안 함, 404 없는 글)는 오류가 아닌 null
+export async function getJsonOrNull<T>(url: string, fallback: string, nullStatus: 204 | 404, signal?: AbortSignal): Promise<T | null> {
+  const response = await fetch(url, { signal })
+  if (response.status === nullStatus) {
+    // 읽지 않은 응답 본문은 연결을 붙잡고 있으므로 취소해서 정리
+    await response.body?.cancel()
+    return null
+  }
+  if (!response.ok) {
+    throw new Error(`${fallback} (HTTP ${response.status})`)
+  }
+  return response.json() as Promise<T>
+}
+
 // 쓰기(소유자 전용): CSRF 헤더 포함, body가 있으면 JSON으로 보내고 응답 본문은 호출한 쪽이 읽음
 export async function send(method: 'POST' | 'PUT' | 'DELETE', url: string, fallback: string, body?: unknown): Promise<Response> {
   const response = await fetch(url, {

@@ -61,6 +61,9 @@ zoolog:
   storage:
     endpoint: ${S3_ENDPOINT:http://storage:8333}
     bucket: ${S3_BUCKET}
+  # 연결된 글이 없게 된 지 1일 지난 이미지 정리: 매일 04:00 (03:00 pg_dump 백업 뒤)
+  images:
+    cleanup-cron: "0 0 4 * * *"
   # 매일 정해진 시각 알림 메일 (받는 사람: owner-email, 시각: zone 기준)
   # 운영(prod)에서만 켬: 개발 컨테이너에서 bootRun 중일 때 같은 메일이 두 번 오지 않도록
   reminders:

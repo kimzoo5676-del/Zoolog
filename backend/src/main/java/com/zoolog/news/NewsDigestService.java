@@ -3,13 +3,13 @@ package com.zoolog.news;
 import com.zoolog.notification.OwnerMailer;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.web.util.UriComponentsBuilder;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.UriComponentsBuilder;
 
 // 매일 아침 기사 메일: 후보 모으기 → 선정 → 소유자에게 발송 (언제 보낼지는 NewsDigestScheduler)
 // 선정은 Claude API 키가 있으면 Claude, 없거나 실패하면 규칙(핫이슈는 주요 기사 1위, IT는 NewsRanker), 소개는 기사 앞부분 문장
@@ -43,21 +43,23 @@ public class NewsDigestService {
 
     // 메일을 보냈으면 true
     public boolean sendDailyDigest() {
-        List<NewsArticle> hot = fetchHot();
-        List<NewsArticle> career = fetchCareer();
-        List<Selected> hotPicks = new ArrayList<>();
-        List<Selected> careerPicks = new ArrayList<>();
-        curator.pick(hot, career).ifPresentOrElse((picks) -> {
-            hotPicks.add(new Selected(hot.get(picks.hotIssue().index()), picks.hotIssue().intro()));
-            picks.careerNews().forEach((pick) -> careerPicks.add(new Selected(career.get(pick.index()), pick.intro())));
-        }, () -> {
-            hot.stream().limit(1).forEach((article) -> hotPicks.add(new Selected(article, article.summary())));
-            NewsRanker.top(career, 2).forEach((article) -> careerPicks.add(new Selected(article, article.summary())));
-        });
-        hotPicks.replaceAll(this::withOriginalLink);
+        Digest digest = select(fetchHot(), fetchCareer());
         LocalDate today = LocalDate.now(clock);
         return mailer.send(today.getMonthValue() + "월 " + today.getDayOfMonth() + "일 아침 기사",
-                format(hotPicks, careerPicks, siteUrl));
+                format(digest.hot(), digest.career(), siteUrl));
+    }
+
+    // 선정: Claude가 고른 번호·소개, 키가 없거나 실패하면 규칙(핫이슈는 주요 기사 1위, IT는 NewsRanker)과 기사 앞부분 문장
+    // 핫이슈는 고른 뒤 원문 주소로 바꿈
+    private Digest select(List<NewsArticle> hot, List<NewsArticle> career) {
+        Optional<NewsPicks> picks = curator.pick(hot, career);
+        List<Selected> hotPicks = picks
+                .map((p) -> List.of(new Selected(hot.get(p.hotIssue().index()), p.hotIssue().intro())))
+                .orElseGet(() -> hot.stream().limit(1).map(Selected::withSummary).toList());
+        List<Selected> careerPicks = picks
+                .map((p) -> p.careerNews().stream().map((pick) -> new Selected(career.get(pick.index()), pick.intro())).toList())
+                .orElseGet(() -> NewsRanker.top(career, 2).stream().map(Selected::withSummary).toList());
+        return new Digest(hotPicks.stream().map(this::withOriginalLink).toList(), careerPicks);
     }
 
     // 핫이슈(Google 뉴스 링크)를 네이버에서 같은 기사로 찾아 원문 주소·언론사로 바꾸고, 소개가 없으면 기사 앞부분 문장
@@ -70,7 +72,7 @@ public class NewsDigestService {
             return naverNews.findSameStory(pick.article().title())
                     .map((found) -> new Selected(
                             new NewsArticle(pick.article().title(), found.source(), found.link(), found.summary()),
-                            pick.intro() == null || pick.intro().isBlank() ? found.summary() : pick.intro()))
+                            pick.hasIntro() ? pick.intro() : found.summary()))
                     .orElse(pick);
         } catch (RuntimeException e) {
             log.warn("핫이슈 원문 주소를 찾지 못함: {}", e.getMessage());
@@ -129,12 +131,8 @@ public class NewsDigestService {
         }
         for (Selected item : items) {
             NewsArticle article = item.article();
-            text.append("- ").append(article.title());
-            if (!article.source().isEmpty()) {
-                text.append(" (").append(article.source()).append(')');
-            }
-            text.append('\n');
-            if (item.intro() != null && !item.intro().isBlank()) {
+            text.append("- ").append(article.titleWithSource()).append('\n');
+            if (item.hasIntro()) {
                 text.append("  ").append(item.intro().strip()).append('\n');
             }
             text.append("  ").append(article.link()).append('\n');
@@ -143,5 +141,18 @@ public class NewsDigestService {
     }
 
     record Selected(NewsArticle article, String intro) {
+
+        // 규칙 선정: 소개는 기사 앞부분 문장
+        static Selected withSummary(NewsArticle article) {
+            return new Selected(article, article.summary());
+        }
+
+        // Claude가 소개를 비워 보낼 수 있음
+        boolean hasIntro() {
+            return intro != null && !intro.isBlank();
+        }
+    }
+
+    private record Digest(List<Selected> hot, List<Selected> career) {
     }
 }

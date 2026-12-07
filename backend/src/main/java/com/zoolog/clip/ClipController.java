@@ -1,8 +1,8 @@
 package com.zoolog.clip;
 
+import com.zoolog.post.PostController;
 import com.zoolog.post.PostDetailResponse;
 import jakarta.validation.Valid;
-import java.net.URI;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -32,6 +32,6 @@ public class ClipController {
     @PostMapping
     public ResponseEntity<PostDetailResponse> create(@Valid @RequestBody ClipRequest request) {
         PostDetailResponse created = clipService.create(request);
-        return ResponseEntity.created(URI.create("/api/posts/" + created.id())).body(created);
+        return ResponseEntity.created(PostController.location(created.id())).body(created);
     }
 }

@@ -95,10 +95,7 @@ public class NewsCurator {
         StringBuilder text = new StringBuilder();
         for (int i = 0; i < articles.size(); i++) {
             NewsArticle article = articles.get(i);
-            text.append('[').append(i).append("] ").append(article.title());
-            if (!article.source().isEmpty()) {
-                text.append(" (").append(article.source()).append(')');
-            }
+            text.append('[').append(i).append("] ").append(article.titleWithSource());
             if (!article.summary().isEmpty()) {
                 text.append("\n    요약: ").append(article.summary());
             }

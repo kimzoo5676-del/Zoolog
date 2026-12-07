@@ -40,7 +40,12 @@ public class PostController {
     @PostMapping
     public ResponseEntity<PostDetailResponse> create(@Valid @RequestBody PostRequest request) {
         PostDetailResponse created = postService.create(request);
-        return ResponseEntity.created(URI.create("/api/posts/" + created.id())).body(created);
+        return ResponseEntity.created(location(created.id())).body(created);
+    }
+
+    // 글 주소 (Location 헤더용): 뉴스 스크랩도 글로 저장되므로 ClipController도 함께 사용
+    public static URI location(Long id) {
+        return URI.create("/api/posts/" + id);
     }
 
     @PutMapping("/{id}")

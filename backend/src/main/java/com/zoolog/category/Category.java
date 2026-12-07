@@ -60,4 +60,9 @@ public class Category extends BaseTimeEntity {
     public boolean isTopLevel() {
         return parent == null;
     }
+
+    // 큰 주제면 null. 프록시 parent의 getId()는 초기화 없이 FK 값만 읽음 (추가 쿼리 없음)
+    public Long getParentId() {
+        return parent == null ? null : parent.getId();
+    }
 }
