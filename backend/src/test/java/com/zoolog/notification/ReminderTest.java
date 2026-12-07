@@ -6,7 +6,7 @@ import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.verify;
 
 import com.zoolog.notification.ReminderProperties.Reminder;
-import java.time.ZoneId;
+import com.zoolog.support.TestApi;
 import java.time.ZonedDateTime;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -39,7 +39,7 @@ class ReminderTest {
         assertThat(properties.items()).extracting(Reminder::subject)
                 .containsExactly("AWS-SAA 공부 시간입니다", "영어 공부 시간입니다");
 
-        ZonedDateTime midnight = ZonedDateTime.of(2026, 10, 14, 0, 0, 0, 0, ZoneId.of("Asia/Seoul"));
+        ZonedDateTime midnight = ZonedDateTime.of(2026, 10, 14, 0, 0, 0, 0, TestApi.SEOUL);
         assertThat(CronExpression.parse(properties.items().get(0).cron()).next(midnight).getHour()).isEqualTo(7);
         assertThat(CronExpression.parse(properties.items().get(1).cron()).next(midnight).getHour()).isEqualTo(18);
     }

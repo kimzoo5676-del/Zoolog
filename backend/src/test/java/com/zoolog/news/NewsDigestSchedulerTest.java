@@ -6,10 +6,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import com.zoolog.support.TestApi;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.time.ZoneId;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -62,7 +62,7 @@ class NewsDigestSchedulerTest {
     }
 
     private NewsDigestScheduler schedulerAt(String time) {
-        Clock clock = Clock.fixed(OffsetDateTime.parse(time).toInstant(), ZoneId.of("Asia/Seoul"));
+        Clock clock = Clock.fixed(OffsetDateTime.parse(time).toInstant(), TestApi.SEOUL);
         return new NewsDigestScheduler(digestService, logRepository, clock, new NewsProperties(true, CRON, "claude-opus-5-5", List.of()));
     }
 }

@@ -2,6 +2,9 @@ package com.zoolog.clip;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
+import static com.zoolog.support.TestApi.SEOUL;
+import static com.zoolog.support.TestApi.json;
+import static com.zoolog.support.TestApi.owner;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -18,7 +21,6 @@ import com.zoolog.post.PostRepository;
 import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -51,8 +53,6 @@ class ClipApiTest {
     @MockitoBean
     Clock clock;
 
-    static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
-
     @BeforeEach
     void setUp() {
         today("2026-10-14");
@@ -61,7 +61,7 @@ class ClipApiTest {
     @Test
     @DisplayName("스크랩 글을 게시하면 Tech Clipping > 달 > 주 주제 아래에 게시한 날짜 + 기사 제목 글이 생긴다")
     void createClip() throws Exception {
-        String response = mockMvc.perform(post("/api/clips").with(oidcLogin()).with(csrf())
+        String response = mockMvc.perform(post("/api/clips").with(owner())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body("AWS [서울] 리전 확장", "https://news.example.com/a?id=1", "한겨레",
                                 "클라우드 수요가 늘고 있다는 신호.")))
@@ -87,7 +87,7 @@ class ClipApiTest {
     void usePostingDate() throws Exception {
         // 10월 25일(일, Week 4) 메일 기사를 26일(월)에 게시
         today("2026-10-26");
-        mockMvc.perform(post("/api/clips").with(oidcLogin()).with(csrf())
+        mockMvc.perform(post("/api/clips").with(owner())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"title": "기사", "url": "https://a.com/late", "source": "", "date": "2026-10-25", "comment": "코멘트"}
@@ -114,7 +114,7 @@ class ClipApiTest {
     @DisplayName("본문은 일반 글처럼 길이 제한 없이 게시된다")
     void longComment() throws Exception {
         String longText = "긴 본문 ".repeat(1000);
-        mockMvc.perform(post("/api/clips").with(oidcLogin()).with(csrf())
+        mockMvc.perform(post("/api/clips").with(owner())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body("기사", "https://a.com/long", "", longText)))
                 .andExpect(status().isCreated());
@@ -123,7 +123,7 @@ class ClipApiTest {
     @Test
     @DisplayName("http·https가 아닌 기사 주소는 400을 받는다")
     void rejectNonHttpUrl() throws Exception {
-        mockMvc.perform(post("/api/clips").with(oidcLogin()).with(csrf())
+        mockMvc.perform(post("/api/clips").with(owner())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body("제목", "javascript:alert(1)", "", "코멘트")))
                 .andExpect(status().isBadRequest())
@@ -153,7 +153,7 @@ class ClipApiTest {
     void rejectDuplicate() throws Exception {
         Integer postId = clip("https://a.com/dup");
 
-        mockMvc.perform(post("/api/clips").with(oidcLogin()).with(csrf())
+        mockMvc.perform(post("/api/clips").with(owner())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body("기사", "https://a.com/dup", "", "또 코멘트")))
                 .andExpect(status().isConflict())
@@ -169,7 +169,7 @@ class ClipApiTest {
     @DisplayName("스크랩 글을 지우면 같은 기사를 다시 스크랩할 수 있다")
     void clipAgainAfterDelete() throws Exception {
         Integer postId = clip("https://a.com/again");
-        mockMvc.perform(delete("/api/posts/{id}", postId).with(oidcLogin()).with(csrf()))
+        mockMvc.perform(delete("/api/posts/{id}", postId).with(owner()))
                 .andExpect(status().isNoContent());
         entityManager.flush();
         entityManager.clear();
@@ -178,7 +178,7 @@ class ClipApiTest {
     }
 
     private Integer clip(String url) throws Exception {
-        String response = mockMvc.perform(post("/api/clips").with(oidcLogin()).with(csrf())
+        String response = mockMvc.perform(post("/api/clips").with(owner())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body("기사", url, "", "코멘트")))
                 .andExpect(status().isCreated())
@@ -187,9 +187,7 @@ class ClipApiTest {
     }
 
     private static String body(String title, String url, String source, String comment) {
-        return """
-                {"title": "%s", "url": "%s", "source": "%s", "comment": "%s"}
-                """.formatted(title, url, source, comment);
+        return json(new ClipRequest(title, url, source, comment));
     }
 
     // 그날 낮 12시(서울)를 "지금"으로

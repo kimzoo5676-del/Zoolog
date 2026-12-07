@@ -3,8 +3,7 @@ package com.zoolog.image;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.verify;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
+import static com.zoolog.support.TestApi.owner;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 
 import java.util.HexFormat;
@@ -40,7 +39,7 @@ class ImageUploadRollbackTest {
         try {
             mockMvc.perform(multipart("/api/images")
                     .file(new MockMultipartFile("file", "a.png", "image/png", PNG))
-                    .with(oidcLogin()).with(csrf()));
+                    .with(owner()));
         } catch (Exception e) {
             // 처리되지 않은 예외는 MockMvc가 그대로 던짐 (실제 서버에서는 500)
         }

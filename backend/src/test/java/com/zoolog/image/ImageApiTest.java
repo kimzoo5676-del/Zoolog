@@ -7,8 +7,9 @@ import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static com.zoolog.support.TestApi.json;
+import static com.zoolog.support.TestApi.owner;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -24,6 +25,7 @@ import com.zoolog.category.Category;
 import com.zoolog.category.CategoryRepository;
 import com.zoolog.support.TestCategories;
 import com.zoolog.post.Post;
+import com.zoolog.post.PostRequest;
 import jakarta.persistence.EntityManager;
 import java.io.ByteArrayInputStream;
 import java.util.List;
@@ -69,7 +71,7 @@ class ImageApiTest {
     @DisplayName("PNG를 올리면 201과 이미지 주소를 받고 저장소에 저장된다")
     void uploadPng() throws Exception {
         mockMvc.perform(multipart("/api/images").file(new MockMultipartFile("file", "a.png", "image/png", PNG))
-                        .with(oidcLogin()).with(csrf()))
+                        .with(owner()))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.url").value(org.hamcrest.Matchers.matchesPattern("/api/images/[0-9a-f-]{36}\\.png")));
 
@@ -81,7 +83,7 @@ class ImageApiTest {
     void rejectNonImage() throws Exception {
         mockMvc.perform(multipart("/api/images")
                         .file(new MockMultipartFile("file", "fake.png", "image/png", "hello".getBytes()))
-                        .with(oidcLogin()).with(csrf()))
+                        .with(owner()))
                 .andExpect(status().isUnsupportedMediaType());
 
         verify(storage, never()).put(any(), any(), any());
@@ -115,17 +117,12 @@ class ImageApiTest {
         String key = "images/" + url.substring(url.lastIndexOf('/') + 1);
         Category category = TestCategories.subCategory(categoryRepository);
 
-        String created = mockMvc.perform(post("/api/posts").with(oidcLogin()).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body(category.getId(), "![](" + url + ")")))
-                .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
-        Integer postId = JsonPath.read(created, "$.id");
+        Integer postId = createPost(category.getId(), "![](" + url + ")");
         entityManager.flush();
         entityManager.clear();
         assertThat(linkedPostIds(key)).containsExactly(postId.longValue());
 
-        mockMvc.perform(put("/api/posts/{id}", postId).with(oidcLogin()).with(csrf())
+        mockMvc.perform(put("/api/posts/{id}", postId).with(owner())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body(category.getId(), "이미지 없는 본문")))
                 .andExpect(status().isOk());
@@ -134,11 +131,11 @@ class ImageApiTest {
         assertThat(linkedPostIds(key)).isEmpty();
         assertThat(postImageRepository.findByObjectKey(key).orElseThrow().getUnusedSince()).isNotNull();
 
-        mockMvc.perform(put("/api/posts/{id}", postId).with(oidcLogin()).with(csrf())
+        mockMvc.perform(put("/api/posts/{id}", postId).with(owner())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body(category.getId(), "![](" + url + ")")))
                 .andExpect(status().isOk());
-        mockMvc.perform(delete("/api/posts/{id}", postId).with(oidcLogin()).with(csrf()))
+        mockMvc.perform(delete("/api/posts/{id}", postId).with(owner()))
                 .andExpect(status().isNoContent());
         entityManager.flush();
         entityManager.clear();
@@ -157,7 +154,7 @@ class ImageApiTest {
         entityManager.clear();
         assertThat(linkedPostIds(key)).containsExactlyInAnyOrder(first.longValue(), second.longValue());
 
-        mockMvc.perform(put("/api/posts/{id}", second).with(oidcLogin()).with(csrf())
+        mockMvc.perform(put("/api/posts/{id}", second).with(owner())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body(category.getId(), "이미지 없는 본문")))
                 .andExpect(status().isOk());
@@ -169,7 +166,7 @@ class ImageApiTest {
     }
 
     private Integer createPost(Long categoryId, String content) throws Exception {
-        String created = mockMvc.perform(post("/api/posts").with(oidcLogin()).with(csrf())
+        String created = mockMvc.perform(post("/api/posts").with(owner())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body(categoryId, content)))
                 .andExpect(status().isCreated())
@@ -184,14 +181,12 @@ class ImageApiTest {
     private String upload() throws Exception {
         String response = mockMvc.perform(multipart("/api/images")
                         .file(new MockMultipartFile("file", "a.png", "image/png", PNG))
-                        .with(oidcLogin()).with(csrf()))
+                        .with(owner()))
                 .andReturn().getResponse().getContentAsString();
         return JsonPath.read(response, "$.url");
     }
 
     private static String body(Long categoryId, String content) {
-        return """
-                {"categoryId": %d, "title": "제목", "content": "%s"}
-                """.formatted(categoryId, content);
+        return json(new PostRequest(categoryId, "제목", content));
     }
 }

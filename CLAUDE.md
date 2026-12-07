@@ -99,7 +99,7 @@ npm run build       # 결과물 build/client (SPA, 모든 경로를 index.html�
 - 오류 응답: `spring.mvc.problemdetails.enabled: true`로 RFC 9457 ProblemDetail JSON (`status`, `title`, `detail`, `instance`). `ResponseStatusException(상태, "이유")`의 이유가 `detail`로 전달되어 화면에 그대로 표시. 입력값 검증 실패 문구는 `messages.properties`(`입력값을 확인해 주세요`)
 - 글은 하위 주제(2단계 이상)에만 쓸 수 있음 (2026-10-13 소유자 결정, `PostService.getCategory`가 큰 주제면 400 "하위 주제를 골라 주세요"). 편집기 주제 선택도 SUB 줄을 반드시 고름(`선택 안 함`은 SECTION 줄만)
 - 상태 코드: 없는 리소스 404, 요청 본문의 잘못된 참조(없는 주제 id) 400, 중복 409
-- 테스트: `@SpringBootTest` + `@Transactional`(개발 DB 사용, 끝나면 롤백. 예외: 순수 단위 테스트(`news/*`), 실제 롤백을 보려는 `ImageUploadRollbackTest`), 큰 주제+하위 주제 준비는 `support/TestCategories.subCategory`, `@DisplayName`은 한국어 문장, 저장 검증은 `flush()` → `clear()` → 재조회. 롤백으로 생기는 id 빈 번호는 정상
+- 테스트: `@SpringBootTest` + `@Transactional`(개발 DB 사용, 끝나면 롤백. 예외: 순수 단위 테스트(`news/*`), 실제 롤백을 보려는 `ImageUploadRollbackTest`), 큰 주제+하위 주제 준비는 `support/TestCategories.subCategory`, 소유자 쓰기 요청은 `support/TestApi.owner()`(로그인 + CSRF), 요청 본문은 `TestApi.json(요청 record)`, 시간대는 `TestApi.SEOUL`, `@DisplayName`은 한국어 문장, 저장 검증은 `flush()` → `clear()` → 재조회. 롤백으로 생기는 id 빈 번호는 정상
 
 ## 보안 (현재 상태)
 

@@ -10,11 +10,11 @@ import static org.mockito.Mockito.verify;
 
 import com.zoolog.news.NewsPicks.Pick;
 import com.zoolog.notification.OwnerMailer;
+import com.zoolog.support.TestApi;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,7 +31,7 @@ class NewsDigestServiceTest {
     private final OwnerMailer mailer = mock(OwnerMailer.class);
     private final NewsProperties properties = new NewsProperties(true, "0 0 6 * * *", "claude-opus-5-5", List.of("AWS"));
     // 2026-10-14 06:00 한국 시각
-    private final Clock clock = Clock.fixed(Instant.parse("2026-10-13T21:00:00Z"), ZoneId.of("Asia/Seoul"));
+    private final Clock clock = Clock.fixed(Instant.parse("2026-10-13T21:00:00Z"), TestApi.SEOUL);
     private final NewsDigestService service = new NewsDigestService(googleNews, naverNews, curator, mailer, properties, clock,
             "https://zoolog.site");
 

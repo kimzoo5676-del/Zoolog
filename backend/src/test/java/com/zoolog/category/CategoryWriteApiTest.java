@@ -1,8 +1,8 @@
 package com.zoolog.category;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
+import static com.zoolog.support.TestApi.json;
+import static com.zoolog.support.TestApi.owner;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -30,7 +30,7 @@ class CategoryWriteApiTest {
     @Test
     @DisplayName("주제를 추가하면 201과 이름에서 만든 slug를 받는다")
     void create() throws Exception {
-        mockMvc.perform(post("/api/categories").with(oidcLogin()).with(csrf())
+        mockMvc.perform(post("/api/categories").with(owner())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body("  Test Category  ")))
                 .andExpect(status().isCreated())
@@ -43,7 +43,7 @@ class CategoryWriteApiTest {
     void duplicateName() throws Exception {
         categoryRepository.save(new Category("테스트 주제", "테스트-주제"));
 
-        mockMvc.perform(post("/api/categories").with(oidcLogin()).with(csrf())
+        mockMvc.perform(post("/api/categories").with(owner())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body("테스트 주제")))
                 .andExpect(status().isConflict())
@@ -55,7 +55,7 @@ class CategoryWriteApiTest {
     void duplicateSlug() throws Exception {
         categoryRepository.save(new Category("Test Category", "test-category"));
 
-        mockMvc.perform(post("/api/categories").with(oidcLogin()).with(csrf())
+        mockMvc.perform(post("/api/categories").with(owner())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body("test category")))
                 .andExpect(status().isConflict());
@@ -64,7 +64,7 @@ class CategoryWriteApiTest {
     @Test
     @DisplayName("글자나 숫자가 없는 이름이면 400을 받는다")
     void nameWithoutLetters() throws Exception {
-        mockMvc.perform(post("/api/categories").with(oidcLogin()).with(csrf())
+        mockMvc.perform(post("/api/categories").with(owner())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body("!!!")))
                 .andExpect(status().isBadRequest());
@@ -83,7 +83,7 @@ class CategoryWriteApiTest {
     void createChild() throws Exception {
         Category parent = categoryRepository.save(new Category("Test Parent", "test-parent"));
 
-        mockMvc.perform(post("/api/categories").with(oidcLogin()).with(csrf())
+        mockMvc.perform(post("/api/categories").with(owner())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(childBody("Test Child", parent.getId())))
                 .andExpect(status().isCreated())
@@ -96,7 +96,7 @@ class CategoryWriteApiTest {
         Category parent = categoryRepository.save(new Category("Test Parent", "test-parent"));
         Category child = categoryRepository.save(new Category("Test Child", "test-child", parent));
 
-        mockMvc.perform(post("/api/categories").with(oidcLogin()).with(csrf())
+        mockMvc.perform(post("/api/categories").with(owner())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(childBody("Test Grandchild", child.getId())))
                 .andExpect(status().isCreated())
@@ -110,7 +110,7 @@ class CategoryWriteApiTest {
         Category child = categoryRepository.save(new Category("Test Child", "test-child", parent));
         Category grandchild = categoryRepository.save(new Category("Test Grandchild", "test-grandchild", child));
 
-        mockMvc.perform(post("/api/categories").with(oidcLogin()).with(csrf())
+        mockMvc.perform(post("/api/categories").with(owner())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(childBody("Test Fourth", grandchild.getId())))
                 .andExpect(status().isBadRequest())
@@ -118,14 +118,10 @@ class CategoryWriteApiTest {
     }
 
     private static String body(String name) {
-        return """
-                {"name": "%s"}
-                """.formatted(name);
+        return json(new CategoryRequest(name, null));
     }
 
     private static String childBody(String name, Long parentId) {
-        return """
-                {"name": "%s", "parentId": %d}
-                """.formatted(name, parentId);
+        return json(new CategoryRequest(name, parentId));
     }
 }
