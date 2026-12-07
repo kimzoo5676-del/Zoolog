@@ -361,8 +361,8 @@ export function ConstellationMap({ categories, posts, focusSlug, onFocusChange }
         {/* 보기 전환: 확대한 주제가 있으면 그 주제 목록, 없으면 전체 목록 */}
         <ViewSwitch
           current="graph"
-          graphTo={focus ? { pathname: '/', search: `?focus=${encodeURIComponent(focus.slug ?? '')}` } : '/'}
-          listTo={focus?.slug ? href('/categories/:slug', { slug: focus.slug }) : '/posts'}
+          graphTo={focus ? { pathname: href('/'), search: `?focus=${encodeURIComponent(focus.slug ?? '')}` } : href('/')}
+          listTo={focus?.slug ? href('/categories/:slug', { slug: focus.slug }) : href('/posts')}
           className="view-switch constellation-switch"
           onListClick={focus ? undefined : gatherThenOpenCards}
           // 전체 지도의 Card 글자 → Category 화면 제목 (글자가 이동하며 Card에서 Category로 바뀜)

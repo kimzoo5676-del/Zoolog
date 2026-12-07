@@ -12,6 +12,8 @@ type StreakCardProps = {
 }
 
 const TIP_WIDTH = 256 // px, 화면이 좁으면 달력 폭에 맞춤
+// 칸에서 마우스를 떼도 팁으로 옮겨 갈 수 있게 늦게 닫는 시간 (움직임 시간 토큰이 아니라 대기 시간)
+const CLOSE_DELAY_MS = 200
 
 // 큰 주제 하나의 글 스트릭: 한 달 달력(글 쓴 날을 하위 주제 색으로 N등분) + 색 범례
 // 칠한 칸을 가리키면(마우스·키보드·탭) 그날 글 팁 (2026-10-13 소유자 피드백 반영):
@@ -57,7 +59,7 @@ export function StreakCard({ name, month, today, posts, groups }: StreakCardProp
 
   function closeSoon() {
     window.clearTimeout(closeTimer.current)
-    closeTimer.current = window.setTimeout(() => setOpenDate(null), 200)
+    closeTimer.current = window.setTimeout(() => setOpenDate(null), CLOSE_DELAY_MS)
   }
 
   return (

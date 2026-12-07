@@ -17,7 +17,7 @@ export async function clientLoader({ params, request }: Route.ClientLoaderArgs) 
 // 삭제 버튼(소유자 전용) 제출 시 실행. 실패하면 ErrorBoundary가 오류 화면 표시
 export async function clientAction({ params }: Route.ClientActionArgs) {
   await deletePost(Number(params.postId))
-  return redirect('/')
+  return redirect(href('/'))
 }
 
 export default function PostDetail({ loaderData }: Route.ComponentProps) {

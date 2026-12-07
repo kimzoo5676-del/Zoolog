@@ -1,3 +1,4 @@
+import { href } from 'react-router'
 import { fetchPosts } from '../api/post'
 import { CategoryTiles } from '../components/CategoryTiles'
 import { MetaList } from '../components/MetaList'
@@ -25,7 +26,7 @@ export default function Posts({ loaderData }: Route.ComponentProps) {
       <title>Category | zoolog</title>
       <PageHeader title="Category" titleStyle={{ viewTransitionName: 'view-title' }}>
         <div className="page-header-side">
-          <ViewSwitch current="list" graphTo="/" listTo="/posts" />
+          <ViewSwitch current="list" graphTo={href('/')} listTo={href('/posts')} />
           <MetaList items={[{ label: 'Posts', value: String(posts.length).padStart(2, '0') }]} />
         </div>
       </PageHeader>

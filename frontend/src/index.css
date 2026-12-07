@@ -15,6 +15,12 @@
   --code-attr: #e8b98f; /* 옅은 살구: 속성·태그 이름·변수 (8.18:1) */
   --code-comment: #939e8f; /* 회색 세이지: 주석, 기울임 (5.23:1) */
   --color-text-muted: #4b524a; /* 세이지에 차콜 75%, 선택되지 않은 항목 글자 (배경 대비 4.75:1, 글자 기준 4.5:1을 넘는 가장 옅은 값) */
+  /* Streak 하위 주제 색 (utils/streak.ts가 순서대로 씀, 세이지 대비 4.2:1 이상, 칸 안 세이지 숫자도 읽힘) */
+  --streak-1: var(--color-accent-strong); /* 진한 러스트 */
+  --streak-2: #2c5f66; /* 청록 */
+  --streak-3: #3d4a8a; /* 남색 */
+  --streak-4: #4d5a1e; /* 올리브 */
+  --streak-5: #74315f; /* 자주 */
 
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --page-width: 72rem; /* 격자 기둥 전체 폭 */
@@ -237,7 +243,7 @@ a {
 .preloader-line {
   position: absolute;
   transform-origin: left center;
-  animation: line-draw-x 0.6s cubic-bezier(0.7, 0, 0.2, 1) both;
+  animation: line-draw-x 0.6s var(--ease-travel) both;
 }
 
 .preloader-line[data-vertical] {
@@ -1919,7 +1925,7 @@ a {
   }
 }
 
-/* 제목 이동 (공유 요소 전환): 프리로더 로고 이동과 같은 0.8초, cubic-bezier(0.7, 0, 0.2, 1) */
+/* 제목 이동 (공유 요소 전환): 프리로더 로고 이동과 같은 --dur-travel + --ease-travel */
 ::view-transition-group(post-title),
 ::view-transition-group(*.category-title) {
   animation-duration: var(--dur-travel);
@@ -2354,7 +2360,7 @@ a {
   z-index: 2;
 }
 
-/* 그래프 배치 코드의 좁은 화면 기준(640px 미만)과 같게: 640px 정각에서 둘이 어긋나 별이 범례 줄에 깔리던 문제 */
+/* 휴대폰: Graph | Card 버튼을 지도 아래 비운 자리(6.25rem)로. 39.99rem은 옛 그래프 배치 기준(640px 미만)에 맞춘 값 */
 @media (max-width: 39.99rem) {
   .constellation-switch {
     top: auto;
