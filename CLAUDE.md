@@ -171,6 +171,7 @@ npm run build       # 결과물 build/client (SPA, 모든 경로를 index.html�
 - 글 본문은 마크다운 원문 저장, 화면에서는 `MarkdownContent`(react-markdown)로 렌더링. 원문 HTML은 글자로 이스케이프되는 기본값 유지, HTML 허용(`rehype-raw`)이 필요하면 `rehype-sanitize` 함께 적용
 - 화면 확인은 사용자가 맥 브라우저(http://localhost:5173)에서 진행. UI 변경 후에는 확인할 항목을 정리해 요청
 - Claude 자체 화면 확인: scratchpad에 Playwright 설치 후 headless Chromium 실행. arm64(맥)는 재정의 없이 `npx playwright install chromium`으로 arm64 바이너리를 받고, 시스템 라이브러리는 `sudo env PATH="$PATH" npx playwright install-deps chromium`(apt, 2026-12-01 확인). x64 시절의 `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-x64`는 불필요, 소유자 화면은 `/api/auth/me`를 route로 가짜 응답. 컨테이너 재빌드 시 사라짐
+- 리팩토링 검증: `tools/visual-check`(2026-12-07, 빌드 결과물 + 가짜 API로 화면 46장·흐름 8개를 기준과 픽셀 비교, `bash run.sh base` → 수정 → `bash run.sh <이름>`). 화면·동작을 바꾸지 않는 변경은 이 비교가 IDENTICAL이어야 커밋
 - 프리로더(`components/Preloader.tsx`): 홈 화면(`/` 그래프, `/posts` Category 칸)을 불러올 때마다 재생 (2026-10-12 소유자 결정). `root.tsx` `<head>`의 인라인 스크립트(`INTRO_SCRIPT`)가 `<html data-intro="play|skip">`을 정함. 다른 주소로 바로 들어오거나 움직임 줄이기 설정이면 skip
 - `RollText`는 `overflow: hidden`이라 글자 칸에 위아래 여유(`padding-block: 0.2em` + 같은 만큼 음수 margin)를 둠: 줄 높이 1인 큰 제목에서 g·y 아래 획이 잘리던 문제
 - 프리로더 단계: wait(차콜 로고, 화면 데이터·글꼴 준비 대기, JS 전에는 `HydrateFallback`의 `PreloaderStage`) → fill(Z 채움 1.3초) → move(로고 이동 FLIP + 선 그리기) → fade. 채움은 준비가 끝난 뒤 시작해야 느린 환경에서도 보임
