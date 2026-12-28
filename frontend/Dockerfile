@@ -9,4 +9,6 @@ RUN npm run build
 
 FROM caddy:2.11-alpine
 COPY Caddyfile /etc/caddy/Caddyfile
+# 설정이 틀리면 이미지를 만들지 않음 (서버에 올라간 뒤 멈추지 않도록)
+RUN DOMAIN=localhost ACME_EMAIL=build@example.com caddy validate --config /etc/caddy/Caddyfile
 COPY --from=build /app/build/client /srv

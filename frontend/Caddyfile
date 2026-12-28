@@ -22,12 +22,20 @@
 		reverse_proxy backend:8080
 	}
 
+	# 빌드 파일은 이름에 해시가 붙어 내용이 바뀌면 이름도 바뀜 → 1년 캐시
+	# 없는 파일은 404: index.html로 대신 답하면 배포 직후 옛 화면이 찾는 파일 자리에 HTML이 1년 캐시됨 (2026-12-29)
+	handle /assets/* {
+		root * /srv
+		@exists file
+		header @exists Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
 	# 그 외는 화면 파일. 없는 주소는 index.html (SPA: 주소 처리는 React Router)
+	# no-cache: 저장은 하되 열 때마다 바뀌었는지 확인(ETag) → 배포한 화면이 바로 보임
 	handle {
 		root * /srv
-		# 빌드 파일은 이름에 해시가 붙어 내용이 바뀌면 이름도 바뀜 → 1년 캐시
-		@assets path /assets/*
-		header @assets Cache-Control "public, max-age=31536000, immutable"
+		header Cache-Control "no-cache"
 		try_files {path} /index.html
 		file_server
 	}
