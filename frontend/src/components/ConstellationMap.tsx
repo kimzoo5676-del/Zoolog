@@ -208,8 +208,6 @@ export function ConstellationMap({ categories, posts, focusSlug, onFocusChange }
   // SVG는 나중에 그린 것이 위에 오므로 주제 이름이 글 별·선을 덮음. 주제 별끼리의 순서(키보드 Tab 순서)는 그대로
   const drawOrder = useMemo(() => [...nodes.filter((n) => n.kind === 'post'), ...nodes.filter((n) => n.kind !== 'post')], [nodes])
 
-  // 많이 축소되면 작은 주제 이름은 가리킬 때만 (이름끼리 겹치지 않도록)
-  const hideLabelsFrom = scale < 0.45 ? 2 : scale < 0.75 ? 3 : 4
   // 가장 깊은 단계(세부 주제)나 더 내려갈 주제가 없는 주제까지 확대하면 그 안 글 별 옆에 제목
   // (그 위 단계는 글이 많아 이름끼리 겹치므로 가리킬 때 카드로)
   const showPostLabels =
@@ -276,7 +274,7 @@ export function ConstellationMap({ categories, posts, focusSlug, onFocusChange }
               px={px}
               lit={lit ? lit.has(node.id) : null}
               faint={!!focusGroup && !focusGroup.has(node.id)}
-              hideLabel={node.depth >= hideLabelsFrom || crowdedLabels.has(node.id)}
+              hideLabel={crowdedLabels.has(node.id)}
               labelAbove={aboveLabels.has(node.id)}
               showLabel={showPostLabels && node.kind === 'post' && labelPlacements.has(node.id)}
               labelPlacement={labelPlacements.get(node.id)}

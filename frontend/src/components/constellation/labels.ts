@@ -11,7 +11,8 @@ function widen(rect: Rect): Rect {
   return { ...rect, left: rect.left - TOPIC_GAP, right: rect.right + TOPIC_GAP }
 }
 
-// 주제 이름표 정리: 큰 주제부터 차례로 놓고, 이미 놓인 이름과 겹치는 작은 주제 이름은 숨김(가리키면 보임)
+// 주제 이름표 정리: 큰 주제부터 차례로 놓고, 이미 놓인 이름이나 다른 주제 별(✦ ◎)과 겹치는 작은 주제 이름은 숨김(가리키면 보임)
+// 배율로 한꺼번에 숨기지 않고 겹치는 이름만 숨겨, 좁은 화면에서도 자리가 있는 이름은 보임 (2026-12-29)
 // 큰 주제 이름은 항상 보임
 export function layoutTopicLabels(nodes: StarNode[], focusGroup: Set<string> | null, targetScale: number) {
   const hidden = new Set<string>()
@@ -21,6 +22,12 @@ export function layoutTopicLabels(nodes: StarNode[], focusGroup: Set<string> | n
   const categoriesInView = nodes
     .filter((n) => n.kind !== 'post' && (!focusGroup || focusGroup.has(n.id)))
     .sort((a, b) => a.depth - b.depth)
+  const starRects = categoriesInView
+    .filter((n) => n.depth <= 2)
+    .map((n) => {
+      const [x, y, r] = [n.x * targetScale, n.y * targetScale, 9]
+      return { id: n.id, left: x - r, right: x + r, top: y - r, bottom: y + r }
+    })
   for (const n of categoriesInView) {
     const size = starSize(n.depth)
     const x = n.x * targetScale
@@ -28,7 +35,8 @@ export function layoutTopicLabels(nodes: StarNode[], focusGroup: Set<string> | n
     const below = centeredLabelRect(x, y, n.label, size.label, size.labelY)
     const top = centeredLabelRect(x, y, n.label, size.label, labelAboveY(n.depth))
     // 이름 사이를 TOPIC_GAP만큼 띄움: 나란한 두 이름이 한 이름처럼 붙어 읽히지 않도록
-    const free = (rect: Rect) => !placed.some((other) => overlaps(widen(rect), other))
+    const free = (rect: Rect) =>
+      !placed.some((other) => overlaps(widen(rect), other)) && !starRects.some((s) => s.id !== n.id && overlaps(rect, s))
     if (free(below)) {
       placed.push(below)
     } else if (free(top)) {

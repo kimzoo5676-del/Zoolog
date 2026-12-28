@@ -16,7 +16,8 @@
 
 .page-title {
   margin: 0;
-  font-size: clamp(3rem, 9vw, 6rem);
+  font-size: clamp(2.5rem, 9vw, 6rem); /* 휴대폰(390px)에서 "2026.10 Week 5"가 한 줄에 들어가는 크기 */
+  text-wrap: balance;
   line-height: 0.95;
   letter-spacing: -0.05em;
   color: var(--color-text);

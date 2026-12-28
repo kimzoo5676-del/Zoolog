@@ -174,7 +174,8 @@
 .post-card-title {
   font-size: 1.25rem;
   font-weight: 900;
-  line-height: 1.25;
+  line-height: 1.3;
+  text-wrap: balance;
   letter-spacing: -0.02em;
   word-break: keep-all;
   overflow-wrap: anywhere;
