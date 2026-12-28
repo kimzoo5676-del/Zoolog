@@ -27,3 +27,17 @@ bash run.sh a        # 수정 후: 캡처하고 기준과 비교 → IDENTICAL �
 ```
 
 다른 픽셀은 `out/<이름>/_diff/`에 빨간 점으로 표시. 결과물(`out/`)은 Git에 넣지 않음
+
+## 화면을 바꿀 때: look.mjs (2026-12-29)
+
+`check.mjs`는 "그대로인지"를, `look.mjs`는 "읽기 편한지"를 봄
+
+- 데이터: 운영과 비슷하게 붐빔 (`fixtures.mjs`, 주제 33개 · 글 97편 · 긴 기사 제목 · 표 · 코드 · 사진 · 작성 예정 글)
+- 움직임을 켠 채 1440 · 820 · 390px로 화면 14개. 가로 넘침, 콘솔 오류, 그래프에서 겹친 이름 수를 `report-shots.txt`에 기록
+- 속도: 390px, CPU 4배 느리게, 1.6Mbps로 3번씩 재서 가운데 값 (`report-perf.txt`)
+
+main이 아닌 브랜치에 push하면 GitHub Actions `visual-check`가 main과 브랜치를 운영과 같은 Caddyfile로 띄워 함께 찍음 (배포하지 않음). 결과는 실행 화면의 Artifacts
+
+```bash
+BASE=http://localhost:4173 node look.mjs out/new shots   # 직접 돌릴 때 (perf: 속도만)
+```
