@@ -1,0 +1,4 @@
+# 화면 점검
+desktop-home 겹친 이름 0쌍
+phone-home 겹친 이름 8쌍
+tablet-home 겹친 이름 1쌍
