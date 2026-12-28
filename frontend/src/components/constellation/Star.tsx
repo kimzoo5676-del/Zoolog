@@ -2,6 +2,7 @@ import type { CSSProperties, MouseEvent } from 'react'
 import { href, Link } from 'react-router'
 import type { StarNode } from '../../utils/constellation'
 import { textWidth, type LabelPlacement } from '../../utils/labelPlacement'
+import type { PostLabel } from './labels'
 import { diamond, labelAboveY, POST_CORE, sparkle, STAR, starSize } from './geometry'
 
 // 별자리 지도의 별 하나와 가리킬 때 뜨는 큰 제목 (ConstellationMap에서 분리)
@@ -33,8 +34,8 @@ type StarProps = {
   showLabel: boolean
   onActivate: () => void
   onLeave: () => void
-  // 글 제목 자리 (겹침을 피해 고른 위치, 화면 px)
-  labelPlacement?: LabelPlacement
+  // 글 제목과 놓일 자리 (겹침을 피해 고른 위치, 화면 px. 긴 제목은 …로 줄임)
+  labelPlacement?: PostLabel
   onZoom: (event: MouseEvent, node: StarNode) => void
   // 마우스를 올린 글 별 (커지고, 자기 작은 제목은 숨김: 떠오른 큰 제목과 겹치지 않도록)
   isTarget?: boolean
@@ -93,7 +94,7 @@ export function Star({
             fontSize={13 * px}
             strokeWidth={4 * px}
           >
-            {node.label}
+            {labelPlacement?.text ?? node.label}
           </text>
         )}
       </g>

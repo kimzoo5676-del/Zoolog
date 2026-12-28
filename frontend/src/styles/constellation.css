@@ -176,6 +176,17 @@
   font-weight: 900;
 }
 
+/* 휴대폰: 세 단계 경로가 막대보다 길어 정작 지금 위치가 잘렸음 → 맨 위 단계를 뺌 (← 버튼으로 올라갈 수 있음) */
+@media (max-width: 40rem) {
+  .bar-trail li:first-child:nth-last-child(n + 3) {
+    display: none;
+  }
+
+  .bar-trail li:first-child:nth-last-child(n + 3) + li::before {
+    content: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .constellation-bar,
   .bar-trail li {

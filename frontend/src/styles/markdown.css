@@ -211,6 +211,19 @@
   font-weight: 800;
 }
 
+/* 휴대폰: 칸 안쪽 여백과 줄 간격을 줄여 글자 자리를 넓힘 */
+@media (max-width: 40rem) {
+  .markdown table {
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+
+  .markdown th,
+  .markdown td {
+    padding-inline: 0 0.75rem;
+  }
+}
+
 /* GFM 체크리스트(- [ ] 할 일): 글머리 기호 대신 체크박스 표시 (remark-gfm이 붙이는 클래스) */
 .markdown .contains-task-list {
   padding-left: 0;

@@ -5,11 +5,10 @@ import type { PostSummary } from '../api/post'
 import { useMapHighlight } from '../hooks/mapHighlight'
 import { useAnimatedBox, type Box } from '../hooks/useAnimatedBox'
 import { layoutConstellation, type StarNode } from '../utils/constellation'
-import type { LabelPlacement } from '../utils/labelPlacement'
 import { prefersReducedMotion } from '../utils/motion'
 import { tileTransition } from '../utils/viewTransition'
 import { categoryIdOf, POST_CORE, topicTitleOffset } from './constellation/geometry'
-import { layoutPostLabels, layoutTopicLabels } from './constellation/labels'
+import { layoutPostLabels, layoutTopicLabels, type PostLabel } from './constellation/labels'
 import { HoverTitle, Star, StarShape } from './constellation/Star'
 import { useGather } from './constellation/useGather'
 import { ViewSwitch } from './ViewSwitch'
@@ -222,9 +221,12 @@ export function ConstellationMap({ categories, posts, focusSlug, onFocusChange }
     [nodes, focusGroup, targetScale],
   )
   const labelPlacements = useMemo(() => {
-    if (!showPostLabels || !focusGroup) return new Map<string, LabelPlacement>()
-    return layoutPostLabels(nodes, focusGroup, targetScale, byId, aboveLabels)
-  }, [showPostLabels, focusGroup, nodes, targetScale, byId, aboveLabels])
+    if (!showPostLabels || !focusGroup) return new Map<string, PostLabel>()
+    // 확대가 끝났을 때 화면에 보이는 가로 범위 (별 위치 × 배율과 같은 좌표)
+    const left = focusBox.x * targetScale - (size.width - focusBox.w * targetScale) / 2
+    const view = { left, right: left + size.width }
+    return layoutPostLabels(nodes, focusGroup, targetScale, byId, aboveLabels, view)
+  }, [showPostLabels, focusGroup, nodes, targetScale, byId, aboveLabels, focusBox, size.width])
 
   return (
     <div

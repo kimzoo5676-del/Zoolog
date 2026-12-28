@@ -1,5 +1,12 @@
 import type { StarNode } from '../../utils/constellation'
-import { centeredLabelRect, overlaps, placeLabels, type LabelPlacement, type Rect } from '../../utils/labelPlacement'
+import {
+  centeredLabelRect,
+  fitText,
+  overlaps,
+  placeLabels,
+  type LabelPlacement,
+  type Rect,
+} from '../../utils/labelPlacement'
 import { labelAboveY, starSize } from './geometry'
 
 // 별자리 지도 이름표 자리 계산 (React 없이 계산만, ConstellationMap이 useMemo로 감쌈)
@@ -52,6 +59,9 @@ export function layoutTopicLabels(nodes: StarNode[], focusGroup: Set<string> | n
   return { crowdedLabels: hidden, aboveLabels: above }
 }
 
+// 글 제목이 놓일 자리와 실제로 보일 글자
+export type PostLabel = LabelPlacement & { text: string }
+
 // 글 제목 자리: 확대한 묶음 안 글 별마다 이웃 제목·별·주제 이름표와 겹치지 않는 자리 (utils/labelPlacement.ts)
 export function layoutPostLabels(
   nodes: StarNode[],
@@ -59,18 +69,22 @@ export function layoutPostLabels(
   targetScale: number,
   byId: Map<string, StarNode>,
   aboveLabels: Set<string>,
-): Map<string, LabelPlacement> {
+  view: { left: number; right: number },
+): Map<string, PostLabel> {
+  // 화면 폭의 절반까지만: 휴대폰에서 긴 기사 제목이 화면 밖으로 나가 잘리던 문제 (전체 제목은 가리키거나 눌러서)
+  const maxWidth = (view.right - view.left) / 2
   const group = nodes.filter((n) => focusGroup.has(n.id))
   const toScreen = (n: StarNode) => ({ x: n.x * targetScale, y: n.y * targetScale })
-  return placeLabels(
-    group
-      .filter((n) => n.kind === 'post')
-      .map((n) => ({
-        id: n.id,
-        ...toScreen(n),
-        text: n.label,
-        preferLeft: n.parentId ? n.x < (byId.get(n.parentId)?.x ?? n.x) : false,
-      })),
+  const labels = group
+    .filter((n) => n.kind === 'post')
+    .map((n) => ({
+      id: n.id,
+      ...toScreen(n),
+      text: fitText(n.label, maxWidth),
+      preferLeft: n.parentId ? n.x < (byId.get(n.parentId)?.x ?? n.x) : false,
+    }))
+  const placements = placeLabels(
+    labels,
     group.map(toScreen),
     // 주제 이름표(별 아래 가운데) 자리도 피함
     group
@@ -80,5 +94,12 @@ export function layoutPostLabels(
         const p = toScreen(n)
         return centeredLabelRect(p.x, p.y, n.label, size.label, aboveLabels.has(n.id) ? labelAboveY(n.depth) : size.labelY)
       }),
+    view,
+  )
+  return new Map(
+    labels.flatMap(({ id, text }) => {
+      const placement = placements.get(id)
+      return placement ? [[id, { ...placement, text }] as const] : []
+    }),
   )
 }
