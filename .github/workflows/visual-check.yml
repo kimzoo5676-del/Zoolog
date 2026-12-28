@@ -1,0 +1,78 @@
+# 브랜치에 올린 화면을 main과 나란히 찍고 속도를 비교 (배포하지 않음, main 전에 눈으로 확인하는 용도)
+# 실제 운영과 같은 Caddyfile로 띄워 압축·캐시 헤더까지 같은 조건
+name: visual-check
+
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - frontend/**
+      - tools/visual-check/**
+      - .github/workflows/visual-check.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            tools/visual-check/package-lock.json
+      - name: 두 버전 빌드와 브라우저 준비
+        run: |
+          git worktree add ../base origin/main
+          build() { cd "$1/frontend" && npm ci && npm run build; }
+          (build "$PWD/../base") > ../base.log 2>&1 & base=$!
+          (build "$PWD") > ../new.log 2>&1 & new=$!
+          (cd tools/visual-check && npm ci && npx playwright install --with-deps chromium)
+          wait $base || { cat ../base.log; exit 1; }
+          wait $new || { cat ../new.log; exit 1; }
+      - name: 운영과 같은 Caddy로 띄우기
+        run: |
+          serve() { # 이름 폴더 포트
+            docker run -d --name "$1" -p "$3:$3" -e DOMAIN="http://localhost:$3" -e ACME_EMAIL=ci@example.com \
+              -v "$2/frontend/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$2/frontend/build/client:/srv:ro" caddy:2.11-alpine
+          }
+          serve base "$(realpath ../base)" 4181
+          serve new "$PWD" 4182
+          sleep 3
+          curl -sf -o /dev/null http://localhost:4181/ && curl -sf -o /dev/null http://localhost:4182/
+      - name: 캐시 헤더
+        run: |
+          mkdir -p tools/visual-check/out
+          for port in 4181 4182; do
+            echo "== $port"
+            for path in / /posts/1 /assets/nope-12345.js "/$(cd "$([ $port = 4181 ] && echo ../base || echo .)/frontend/build/client" && ls assets/*.css | head -1)"; do
+              echo "$path $(curl -s -o /dev/null -D - "http://localhost:$port$path" | grep -iE '^(HTTP|cache-control|content-type)' | tr -d '\r' | tr '\n' ' ')"
+            done
+          done | tee tools/visual-check/out/headers.txt
+      - name: 찍고 재기
+        working-directory: tools/visual-check
+        run: |
+          for v in base:4181 new:4182; do
+            echo "=== ${v%%:*}"; BASE="http://localhost:${v##*:}" node look.mjs "out/${v%%:*}"
+          done
+      - name: 동작 흐름 (저장·스크랩·로그아웃·전환)
+        working-directory: tools/visual-check
+        run: BASE=http://localhost:4182 node check.mjs out/flows
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visual-check
+          path: tools/visual-check/out
+          retention-days: 7
