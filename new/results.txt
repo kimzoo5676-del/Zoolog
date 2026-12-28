@@ -1,0 +1,8 @@
+flow new-post → /posts/1 | POST /api/posts xsrf=tok
+flow clip → /posts/8 | POST /api/clips xsrf=tok
+flow edit-fail error="입력값을 확인해 주세요" url=/posts/1/edit
+flow logout POST /api/auth/logout xsrf=tok | 글쓰기 visible=false
+flow motion-card → /posts vt=1 warn=0
+flow motion-menu → /categories/cloud-engineer vt=1 warn=0
+flow zoom → ?focus=aws-saa
+flow zoom-esc → ?focus=cloud-engineer
