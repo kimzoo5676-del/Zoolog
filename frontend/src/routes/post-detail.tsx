@@ -1,12 +1,15 @@
+import { useCallback, useState } from 'react'
 import { Form, href, Link, redirect } from 'react-router'
 import { deletePost } from '../api/post'
 import { MarkdownContent } from '../components/MarkdownContent'
 import { MetaList } from '../components/MetaList'
+import { PostToc } from '../components/PostToc'
 import { RouteError } from '../components/RouteError'
 import { ViewSwitch } from '../components/ViewSwitch'
 import { useBlogLayoutData } from '../hooks/useBlogLayoutData'
 import { formatDate } from '../utils/date'
 import { loadPostOr404 } from '../utils/loadPost'
+import { readHeadings, type TocHeading } from '../utils/toc'
 import { nameForTransition, useEnteredInTransition } from '../utils/viewTransition'
 import type { Route } from './+types/post-detail'
 
@@ -85,10 +88,26 @@ export default function PostDetail({ loaderData }: Route.ComponentProps) {
       )}
       {/* 정보 칸과 본문 사이 러스트 막대 (장식) */}
       <div className={`post-band${enter}`} aria-hidden="true" />
-      <div className={`page-section${enter}`}>
-        <MarkdownContent>{post.content}</MarkdownContent>
-      </div>
+      {/* key: 본문 속 링크로 다른 글에 바로 옮겨 가면 새로 그려 목차를 다시 읽음 */}
+      <PostBody key={post.id} content={post.content} enter={enter} />
     </article>
+  )
+}
+
+// 본문 + 목차. 목차는 본문이 그려진 직후(화면에 보이기 전)에 제목을 읽어 채움
+function PostBody({ content, enter }: { content: string; enter: string }) {
+  const [headings, setHeadings] = useState<TocHeading[]>([])
+  const contentRef = useCallback((element: HTMLDivElement | null) => {
+    if (element) setHeadings(readHeadings(element))
+  }, [])
+
+  return (
+    <div className={`page-section post-body${headings.length > 0 ? ' has-toc' : ''}${enter}`}>
+      {headings.length > 0 && <PostToc headings={headings} />}
+      <div ref={contentRef} className="post-content">
+        <MarkdownContent>{content}</MarkdownContent>
+      </div>
+    </div>
   )
 }
 

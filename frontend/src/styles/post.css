@@ -56,3 +56,104 @@
   height: 0.5rem;
   background-color: var(--color-accent);
 }
+
+/* ---------- 본문 + 목차 ---------- */
+
+.post-content {
+  min-width: 0;
+}
+
+.toc-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.toc-list [data-level="1"] {
+  padding-left: 0.875rem;
+}
+
+.toc-list [data-level="2"] {
+  padding-left: 1.75rem;
+}
+
+/* 가장 높은 단계만 굵게: 색을 나누지 않고 굵기와 들여쓰기로 단계 구분 */
+.toc-list [data-level="0"] {
+  font-weight: 700;
+}
+
+.toc-list a {
+  display: block;
+  text-decoration: none;
+}
+
+.toc-list a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--color-accent-strong);
+  text-underline-offset: 0.25em;
+}
+
+.toc-side {
+  display: none;
+}
+
+.toc-side .eyebrow {
+  margin: 0 0 0.75rem;
+}
+
+/* 좁은 화면: 본문 위에 접어 둠. 줄마다 손가락으로 누를 만한 높이 */
+.toc-fold {
+  margin-bottom: 2rem;
+  border: var(--grid-line);
+}
+
+.toc-fold summary {
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.toc-fold .toc-list {
+  gap: 0;
+  padding: 0 1rem 0.75rem;
+  font-size: 0.9375rem;
+}
+
+.toc-fold .toc-list a {
+  padding-block: 0.5rem;
+}
+
+/* 넓은 화면: 본문 | 목차. 본문 한 줄이 한글 약 50자(이전 약 68자), 목차는 읽는 동안 따라다님 */
+@media (min-width: 64rem) {
+  .post-body.has-toc {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 13rem;
+    column-gap: 2.5rem;
+  }
+
+  .has-toc .post-content {
+    grid-area: 1 / 1;
+  }
+
+  .toc-side {
+    display: block;
+    position: sticky;
+    top: 2rem;
+    grid-area: 1 / 2;
+    align-self: start;
+    max-height: calc(100dvh - 4rem);
+    padding-left: 1.25rem;
+    overflow-y: auto;
+    border-left: var(--grid-line);
+  }
+
+  .toc-fold {
+    display: none;
+  }
+}

@@ -1,24 +1,24 @@
 /* ---------- 마크다운 본문 (react-markdown 출력) ---------- */
 
-/* 사진 정렬 (주소 끝 #left·#center·#right, 편집기 도구 막대). 표시가 없으면 기존처럼 왼쪽 */
-.markdown img.img-align-left {
-  display: block;
-  margin-right: auto;
-}
-
-.markdown img.img-align-center {
-  display: block;
+/* 사진 정렬 (주소 끝 #left·#center·#right, 편집기 도구 막대). 표시가 없으면 왼쪽 */
+.markdown .image-link:has(.img-align-center) {
   margin-inline: auto;
 }
 
-.markdown img.img-align-right {
-  display: block;
+.markdown .image-link:has(.img-align-right) {
   margin-left: auto;
 }
 
-/* 본문은 칸 폭을 다 씀 (2026-10-16 소유자 요청: 45rem 제한으로 넓은 화면에서 오른쪽이 비던 문제) */
+/* 본문은 칸 폭을 다 씀 (2026-10-16 소유자 요청: 45rem 제한으로 넓은 화면에서 오른쪽이 비던 문제)
+   한 줄 길이는 폭 제한 대신 오른쪽 목차(styles/post.css .has-toc)와 글자 크기로 줄임 (2026-12-29) */
 .markdown {
   line-height: 1.8;
+}
+
+@media (min-width: 40rem) {
+  .markdown {
+    font-size: 1.0625rem;
+  }
 }
 
 .markdown > :first-child {
@@ -29,9 +29,10 @@
 .markdown h2,
 .markdown h3,
 .markdown h4 {
-  margin: 2.5em 0 0.75em;
-  line-height: 1.3;
+  margin: 2em 0 0.625em;
+  line-height: 1.35;
   letter-spacing: -0.02em;
+  scroll-margin-top: 1.5rem; /* 목차로 이동했을 때 화면 맨 위에 붙지 않도록 */
 }
 
 .markdown h1 {
@@ -99,16 +100,27 @@
   overflow-wrap: anywhere;
 }
 
-/* 코드 블록: 차콜 평면 색면 + 세이지 글자 (8.60:1) */
-/* 본문 이미지: 본문 폭에 맞춤, 얇은 격자선 테두리 */
+/* 본문 이미지: 본문 폭에 맞춤, 얇은 격자선 테두리. 누르면 원본 크기(새 탭) */
 .markdown img {
   display: block;
   max-width: 100%;
   height: auto;
-  margin: 1.5em 0;
   border: 1px solid var(--color-line);
 }
 
+.markdown .image-link {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 1.5em 0;
+  cursor: zoom-in;
+}
+
+.markdown > :first-child > .image-link:first-child {
+  margin-top: 0;
+}
+
+/* 코드 블록: 차콜 평면 색면 + 세이지 글자 (8.60:1) */
 .markdown pre {
   padding: 1.25rem;
   overflow-x: auto;

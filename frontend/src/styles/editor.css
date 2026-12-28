@@ -351,6 +351,11 @@
   border-top: var(--grid-line);
 }
 
+/* 미리보기의 사진은 누르면 팁이 닫히거나 글을 쓰다 새 탭이 열리지 않게 링크를 끔 */
+.editor-preview .image-link {
+  pointer-events: none;
+}
+
 @media (min-width: 60rem) {
   .editor-panes {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
