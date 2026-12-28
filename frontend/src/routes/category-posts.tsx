@@ -31,7 +31,7 @@ export async function clientLoader({ params, request }: Route.ClientLoaderArgs) 
 }
 
 // 주제 화면 (2026-10-13 소유자 결정): 글 목록을 한 번에 보여 주지 않음
-// 큰 주제는 하위 주제 칸 한 줄 2칸, 하위 주제는 한 줄 4칸, 이 주제에 바로 쓴 글은 카드(한 줄 8개)
+// 큰 주제는 하위 주제 칸 한 줄 2칸, 하위 주제는 한 줄 4칸, 이 주제에 바로 쓴 글은 카드(한 줄 4개)
 // 하위 주제 칸을 누르면 그 이름이 다음 화면 제목 자리로 이어서 이동 (칸 이름과 제목이 주제 id로 같은 전환 이름)
 export default function CategoryPosts({ loaderData }: Route.ComponentProps) {
   const { category, ancestors, tiles, ownPosts, totalPosts } = loaderData

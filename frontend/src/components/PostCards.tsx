@@ -4,9 +4,10 @@ import type { PostSummary } from '../api/post'
 import { useEnteredInTransition } from '../utils/viewTransition'
 import { RollText } from './RollText'
 
-const PAGE_SIZE = 24 // 한 줄 8·4·2개 어느 쪽이든 줄이 꽉 차는 수
+const COLUMNS = 4 // 넓은 화면 한 줄 칸 수 (styles/category.css .post-cards, 좁은 화면은 2칸)
+const PAGE_SIZE = 24 // 한 줄 4·2개 어느 쪽이든 줄이 꽉 차는 수
 
-// 글 카드 (2026-10-13 소유자 결정: 목록 대신 카드, 한 줄에 8개. 좁은 화면 4개·2개, 하위 주제 칸과 같은 바둑판 색)
+// 글 카드 (2026-10-13 소유자 결정: 목록 대신 카드. 한 줄 4개, 좁은 화면 2개, 하위 주제 칸과 같은 바둑판 색)
 // 누르면 주제 칸과 같은 방식: 카드 제목이 글 화면 제목 자리로 이어서 이동(post-title), 판은 서서히 흐려짐(category-board)
 // 글이 많으면 24개씩 "더 보기". 주제가 바뀌면 처음부터 보이도록 부모에서 key로 초기화
 export function PostCards({ posts }: { posts: PostSummary[] }) {
@@ -26,7 +27,7 @@ export function PostCards({ posts }: { posts: PostSummary[] }) {
             <CardLink post={post} />
           </li>
         ))}
-        {/* 빈 칸: 마지막 줄을 바둑판 색으로 채움 (8칸 기준, 4·2칸 화면에서도 줄이 맞음). 글이 없으면 한 줄 */}
+        {/* 빈 칸: 마지막 줄을 바둑판 색으로 채움 (4칸 기준, 2칸 화면에서도 줄이 맞음). 글이 없으면 한 줄 */}
         {Array.from({ length: emptyCount(shown.length) }, (_, k) => (
           <li
             key={`empty-${k}`}
@@ -51,7 +52,7 @@ export function PostCards({ posts }: { posts: PostSummary[] }) {
 }
 
 function emptyCount(count: number): number {
-  return count === 0 ? 8 : (8 - (count % 8)) % 8
+  return count === 0 ? COLUMNS : (COLUMNS - (count % COLUMNS)) % COLUMNS
 }
 
 // 누른 카드 제목만 view-transition-name "post-title"을 가짐 (글 화면 제목과 짝)
@@ -64,6 +65,7 @@ function CardLink({ post }: { post: PostSummary }) {
       <span className="post-card-title" style={isTransitioning ? { viewTransitionName: 'post-title' } : undefined}>
         <RollText>{post.title}</RollText>
       </span>
+      {post.publishedAt === null && <span className="post-card-planned">작성 예정</span>}
     </Link>
   )
 }
