@@ -5,6 +5,12 @@ import { labelAboveY, starSize } from './geometry'
 // 별자리 지도 이름표 자리 계산 (React 없이 계산만, ConstellationMap이 useMemo로 감쌈)
 // 모두 확대가 끝난 배율(targetScale) 기준: 확대 중에 이름이 깜빡이거나 자리가 바뀌며 흔들리지 않도록
 
+const TOPIC_GAP = 8 // 나란한 주제 이름 사이 최소 간격 (화면 px)
+
+function widen(rect: Rect): Rect {
+  return { ...rect, left: rect.left - TOPIC_GAP, right: rect.right + TOPIC_GAP }
+}
+
 // 주제 이름표 정리: 큰 주제부터 차례로 놓고, 이미 놓인 이름과 겹치는 작은 주제 이름은 숨김(가리키면 보임)
 // 큰 주제 이름은 항상 보임
 export function layoutTopicLabels(nodes: StarNode[], focusGroup: Set<string> | null, targetScale: number) {
@@ -21,7 +27,8 @@ export function layoutTopicLabels(nodes: StarNode[], focusGroup: Set<string> | n
     const y = n.y * targetScale
     const below = centeredLabelRect(x, y, n.label, size.label, size.labelY)
     const top = centeredLabelRect(x, y, n.label, size.label, labelAboveY(n.depth))
-    const free = (rect: Rect) => !placed.some((other) => overlaps(rect, other))
+    // 이름 사이를 TOPIC_GAP만큼 띄움: 나란한 두 이름이 한 이름처럼 붙어 읽히지 않도록
+    const free = (rect: Rect) => !placed.some((other) => overlaps(widen(rect), other))
     if (free(below)) {
       placed.push(below)
     } else if (free(top)) {

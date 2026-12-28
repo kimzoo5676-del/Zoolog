@@ -36,6 +36,12 @@
   opacity: 0.12;
 }
 
+/* 숨길 이름: 등장 효과(label-in ... both)가 끝난 뒤에도 투명도 1을 붙잡고 있어, 효과를 꺼야 실제로 숨겨짐 (2026-12-29) */
+.star.is-faint .star-label,
+.star.is-label-hidden .star-label {
+  animation: none;
+}
+
 .star.is-faint .star-label {
   opacity: 0;
 }
