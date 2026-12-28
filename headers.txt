@@ -1,0 +1,10 @@
+== 4181
+/ HTTP/1.1 200 OK Content-Type: text/html; charset=utf-8 
+/posts/1 HTTP/1.1 200 OK Content-Type: text/html; charset=utf-8 
+/assets/nope-12345.js HTTP/1.1 200 OK Cache-Control: public, max-age=31536000, immutable Content-Type: text/html; charset=utf-8 
+/assets/root-BT_44Ty6.css HTTP/1.1 200 OK Cache-Control: public, max-age=31536000, immutable Content-Type: text/css; charset=utf-8 
+== 4182
+/ HTTP/1.1 200 OK Cache-Control: no-cache Content-Type: text/html; charset=utf-8 
+/posts/1 HTTP/1.1 200 OK Cache-Control: no-cache Content-Type: text/html; charset=utf-8 
+/assets/nope-12345.js HTTP/1.1 404 Not Found 
+/assets/root-CXgb3SU1.css HTTP/1.1 200 OK Cache-Control: public, max-age=31536000, immutable Content-Type: text/css; charset=utf-8 

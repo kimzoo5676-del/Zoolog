@@ -1,0 +1,4 @@
+# 속도 (390px, CPU 4배 느리게, 1.6Mbps, API는 가짜 응답, 3번 중 가운데 값)
+글(긴 글)     본문 표시 2618ms | LCP 2556ms | TBT 174ms | CLS 0.159 | JS 193.1KB | 전체 511.3KB
+글(코드)      본문 표시 2509ms | LCP 2468ms | TBT 155ms | CLS 0.028 | JS 218.6KB | 전체 506.8KB
+글 카드       본문 표시 2416ms | LCP 2844ms | TBT 34ms | CLS 0.077 | JS 141.1KB | 전체 404.9KB
