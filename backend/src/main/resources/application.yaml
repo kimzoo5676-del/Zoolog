@@ -71,7 +71,7 @@ zoolog:
     items:
       - cron: "0 0 7 * * *"
         subject: AWS-SAA 공부 시간입니다
-      - cron: "0 0 18 * * *"
+      - cron: "0 30 11 * * *"
         subject: 영어 공부 시간입니다
   # 매일 06:00 아침 기사 메일: 핫이슈 1개(Google 뉴스 주요 기사) + IT·취업 2개(네이버 뉴스 검색), 선정·소개는 Claude
   # 운영(prod)에서만 켬

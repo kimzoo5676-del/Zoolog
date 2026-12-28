@@ -33,15 +33,16 @@ class ReminderTest {
     JavaMailSender mailSender;
 
     @Test
-    @DisplayName("기본 설정은 매일 07시 AWS-SAA, 18시 영어 공부 알림이고 개발·테스트에서는 꺼져 있다")
+    @DisplayName("기본 설정은 매일 07시 AWS-SAA, 11시 30분 영어 공부 알림이고 개발·테스트에서는 꺼져 있다")
     void defaultReminders() {
         assertThat(properties.enabled()).isFalse();
         assertThat(properties.items()).extracting(Reminder::subject)
                 .containsExactly("AWS-SAA 공부 시간입니다", "영어 공부 시간입니다");
 
         ZonedDateTime midnight = ZonedDateTime.of(2026, 10, 14, 0, 0, 0, 0, TestApi.SEOUL);
-        assertThat(CronExpression.parse(properties.items().get(0).cron()).next(midnight).getHour()).isEqualTo(7);
-        assertThat(CronExpression.parse(properties.items().get(1).cron()).next(midnight).getHour()).isEqualTo(18);
+        assertThat(CronExpression.parse(properties.items().get(0).cron()).next(midnight)).isEqualTo(midnight.withHour(7));
+        assertThat(CronExpression.parse(properties.items().get(1).cron()).next(midnight))
+                .isEqualTo(midnight.withHour(11).withMinute(30));
     }
 
     @Test

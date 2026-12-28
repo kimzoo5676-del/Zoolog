@@ -73,7 +73,7 @@ sequenceDiagram
 
 | 작업 | 시각 | 위치 |
 | --- | --- | --- |
-| 공부 알림 메일 | 07:00, 18:00 | `notification/ReminderScheduler.java` |
+| 공부 알림 메일 | 07:00, 11:30 | `notification/ReminderScheduler.java` |
 | 아침 기사 메일 | 06:00, 못 보냈으면 매시 정각과 서버 시작 시 | `news/NewsDigestScheduler.java` |
 | 연결 없는 이미지 정리 | 04:00 | `image/ImageCleanupScheduler.java` |
 

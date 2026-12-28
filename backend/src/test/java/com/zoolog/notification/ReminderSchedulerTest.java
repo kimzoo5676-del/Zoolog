@@ -28,6 +28,6 @@ class ReminderSchedulerTest {
                 .map((task) -> task.getTask())
                 .filteredOn(CronTask.class::isInstance)
                 .map((task) -> ((CronTask) task).getExpression())
-                .contains("0 0 7 * * *", "0 0 18 * * *");
+                .contains("0 0 7 * * *", "0 30 11 * * *");
     }
 }
