@@ -1,7 +1,7 @@
 import Markdown, { type Components } from 'react-markdown'
 import { Link } from 'react-router'
 import remarkGfm from 'remark-gfm'
-import { rehypeHighlightCode } from '../utils/highlightCode'
+import { useHighlighter } from '../hooks/useHighlighter'
 import { IMAGE_ALT_PLACEHOLDER } from '../utils/imageAlt'
 import { readImageAlign } from '../utils/markdownEdit'
 import { rehypePostStructure } from '../utils/postStructure'
@@ -9,8 +9,8 @@ import { rehypePostStructure } from '../utils/postStructure'
 // 렌더링마다 새 객체를 만들지 않도록 모듈 범위에 고정
 const remarkPlugins = [remarkGfm]
 
-// 제목 id·사진 링크 (utils/postStructure), 코드 블록 문법 강조 (utils/highlightCode)
-const rehypePlugins = [rehypePostStructure, rehypeHighlightCode]
+// 제목 id·사진 링크 (utils/postStructure). 코드 블록 문법 강조(utils/highlightCode)는 코드가 있는 글에서만 더함
+const basePlugins = [rehypePostStructure]
 
 // 이 블로그 안의 주소(https://zoolog.site/posts/242)면 "/posts/242", 다른 사이트·API(사진 원본)면 null
 function internalPath(address: string | undefined): string | null {
@@ -67,6 +67,8 @@ type MarkdownContentProps = {
 
 // 원문 HTML은 렌더링하지 않고 글자로 이스케이프 (react-markdown 보안 기본값)
 export function MarkdownContent({ children }: MarkdownContentProps) {
+  const highlighter = useHighlighter(children)
+  const rehypePlugins = highlighter ? [...basePlugins, highlighter] : basePlugins
   return (
     <div className="markdown">
       <Markdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} components={components}>
