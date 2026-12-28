@@ -1,10 +1,11 @@
 // 붐비는 데이터로 실제 모습(움직임 켠 상태)을 찍고 속도를 잼: check.mjs는 "그대로인지", 이 파일은 "읽기 편한지"를 봄
-// 사용: BASE=http://localhost:4173 node look.mjs <출력 폴더>
+// 사용: BASE=http://localhost:4173 node look.mjs <출력 폴더> [shots|perf]   (생략하면 둘 다. 속도는 다른 작업과 동시에 재지 않음)
 import { chromium } from 'playwright'
 import fs from 'node:fs'
 import { categories, contentOf, image, posts } from './fixtures.mjs'
 
 const out = process.argv[2]
+const only = process.argv[3]
 fs.mkdirSync(out, { recursive: true })
 const BASE = process.env.BASE ?? 'http://localhost:4173'
 const browser = await chromium.launch()
@@ -110,14 +111,18 @@ async function measure(name, path, ready) {
   return `${name.padEnd(10)} 본문 표시 ${mid('shown').toFixed(0)}ms | LCP ${mid('lcp').toFixed(0)}ms | TBT ${mid('tbt').toFixed(0)}ms | CLS ${mid('cls').toFixed(3)} | JS ${mid('js').toFixed(1)}KB | 전체 ${mid('all').toFixed(1)}KB`
 }
 
-const perf = []
-perf.push(await measure('글(긴 글)', '/posts/1', '.markdown'))
-perf.push(await measure('글(코드)', '/posts/2', '.markdown'))
-perf.push(await measure('글 카드', '/categories/2026-10-week-5', '.post-cards'))
-
-const jobs = Object.keys(viewports).flatMap((device) => scenes.map((scene) => () => shoot(device, scene)))
-await Promise.all(Array.from({ length: 4 }, async () => { while (jobs.length) await jobs.shift()() }))
+const report = []
+if (only !== 'shots') {
+  report.push('# 속도 (390px, CPU 4배 느리게, 1.6Mbps, API는 가짜 응답, 3번 중 가운데 값)')
+  report.push(await measure('글(긴 글)', '/posts/1', '.markdown'))
+  report.push(await measure('글(코드)', '/posts/2', '.markdown'))
+  report.push(await measure('글 카드', '/categories/2026-10-week-5', '.post-cards'))
+}
+if (only !== 'perf') {
+  const jobs = Object.keys(viewports).flatMap((device) => scenes.map((scene) => () => shoot(device, scene)))
+  await Promise.all(Array.from({ length: 6 }, async () => { while (jobs.length) await jobs.shift()() }))
+  report.push('# 화면 점검', ...notes.sort())
+}
 await browser.close()
-const report = ['# 속도 (390px, CPU 4배 느리게, 1.6Mbps, API는 가짜 응답, 3번 중 가운데 값)', ...perf, '', '# 화면 점검', ...notes.sort()].join('\n')
-fs.writeFileSync(`${out}/report.txt`, report + '\n')
-console.log(report)
+fs.writeFileSync(`${out}/report${only ? `-${only}` : ''}.txt`, report.join('\n') + '\n')
+console.log(report.join('\n'))

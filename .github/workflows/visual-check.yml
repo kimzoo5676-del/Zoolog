@@ -22,6 +22,10 @@ jobs:
   compare:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [shots-main, shots-branch, speed, flows]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -61,18 +65,19 @@ jobs:
               echo "$path $(curl -s -o /dev/null -D - "http://localhost:$port$path" | grep -iE '^(HTTP|cache-control|content-type)' | tr -d '\r' | tr '\n' ' ')"
             done
           done | tee tools/visual-check/out/headers.txt
-      - name: 찍고 재기
+      - name: ${{ matrix.task }}
         working-directory: tools/visual-check
         run: |
-          for v in base:4181 new:4182; do
-            echo "=== ${v%%:*}"; BASE="http://localhost:${v##*:}" node look.mjs "out/${v%%:*}"
-          done
-      - name: 동작 흐름 (저장·스크랩·로그아웃·전환)
-        working-directory: tools/visual-check
-        run: BASE=http://localhost:4182 node check.mjs out/flows
+          case "${{ matrix.task }}" in
+            shots-main)   BASE=http://localhost:4181 node look.mjs out/base shots ;;
+            shots-branch) BASE=http://localhost:4182 node look.mjs out/new shots ;;
+            # 속도는 같은 기계에서 차례로 재야 비교할 수 있음
+            speed) for v in base:4181 new:4182; do echo "=== ${v%%:*}"; BASE="http://localhost:${v##*:}" node look.mjs "out/${v%%:*}" perf; done ;;
+            flows) BASE=http://localhost:4182 node check.mjs out/flows ;;
+          esac
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: visual-check
+          name: ${{ matrix.task }}
           path: tools/visual-check/out
           retention-days: 7
