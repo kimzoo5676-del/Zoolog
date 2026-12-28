@@ -101,7 +101,8 @@ const scenes = [
 ]
 const viewports = { d: { width: 1280, height: 800 }, n: { width: 820, height: 900 }, m: { width: 390, height: 844 } }
 
-for (const [vk, vp] of Object.entries(viewports)) {
+// FLOWS_ONLY=1: 화면 캡처 45장은 건너뛰고 동작 흐름만 (CI)
+for (const [vk, vp] of process.env.FLOWS_ONLY ? [] : Object.entries(viewports)) {
   for (const [name, path, owner] of scenes) {
     const { ctx, page, errors } = await newPage(vp, { owner: !!owner })
     await page.goto(BASE + path, { waitUntil: 'networkidle' })

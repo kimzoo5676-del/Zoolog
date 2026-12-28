@@ -73,7 +73,11 @@ jobs:
             shots-branch) BASE=http://localhost:4182 node look.mjs out/new shots ;;
             # 속도는 같은 기계에서 차례로 재야 비교할 수 있음
             speed) for v in base:4181 new:4182; do echo "=== ${v%%:*}"; BASE="http://localhost:${v##*:}" node look.mjs "out/${v%%:*}" perf; done ;;
-            flows) BASE=http://localhost:4182 node check.mjs out/flows ;;
+            # 저장·스크랩·로그아웃·전환·확대가 main과 똑같이 동작하는지 (이동한 주소·보낸 요청을 글자로 비교)
+            flows)
+              FLOWS_ONLY=1 BASE=http://localhost:4181 node check.mjs out/base & main=$!
+              FLOWS_ONLY=1 BASE=http://localhost:4182 node check.mjs out/new
+              wait $main; diff out/base/results.txt out/new/results.txt ;;
           esac
       - uses: actions/upload-artifact@v4
         if: always()
