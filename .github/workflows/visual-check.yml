@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: visual-check-${{ github.ref }}
@@ -85,3 +85,9 @@ jobs:
           name: ${{ matrix.task }}
           path: tools/visual-check/out
           retention-days: 7
+      - name: 결과를 임시 브랜치로
+        if: always()
+        run: |
+          cp -r tools/visual-check/out /tmp/out && cd /tmp/out && git init -q && git checkout -qb x && git add -A
+          git -c user.name=ci -c user.email=ci@example.com commit -qm "visual-check ${{ matrix.task }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "x:refs/heads/tmp/${{ matrix.task }}"
